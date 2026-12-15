@@ -1,6 +1,6 @@
 # Mon ascension
 
-Un jeu pour tenir ses habitudes. On part du niveau 0, on gagne de l'XP en validant ses objectifs du jour et on grimpe une montagne vue de dessus, d'une étape par journée réussie, jusqu'au sommet (jour 120). Une journée ratée ramène au dernier camp (tous les 10 jours).
+Un jeu pour tenir ses habitudes. On part du niveau 0, on gagne de l'XP en validant ses objectifs du jour et on grimpe une montagne vue de dessus, d'une étape par journée réussie, jusqu'au sommet (jour 120). Un parapente mène ensuite à la montagne suivante : jungle, désert, puis volcan (jour 480). Une journée ratée ramène au dernier camp (tous les 10 jours).
 
 C'est un site statique. Par défaut, chaque partie reste sur l'appareil du joueur. Avec un compte Google, facultatif, elle est aussi enregistrée en ligne et synchronisée entre ses appareils.
 
@@ -10,6 +10,9 @@ C'est un site statique. Par défaut, chaque partie reste sur l'appareil du joueu
 |---|---|
 | `index.html` | La page |
 | `route.js` | Le dessin de la route : décors, chemin, étapes, grimpeur |
+| `montagnes.js` | Les montagnes 2 à 4 : jungle, désert, volcan |
+| `meteo.js` | Neige, pluie, sable et braises |
+| `vol.js` | L'envol en parapente vers la montagne suivante |
 | `style.css` | Couleurs, polices et mise en page |
 | `app.js` | Les règles du jeu, l'affichage et la sauvegarde |
 | `src/nuage.js` | La connexion Google et la sauvegarde en ligne (Firebase) |
@@ -28,7 +31,9 @@ C'est un site statique. Par défaut, chaque partie reste sur l'appareil du joueu
 - `compute` : la position sur la route, les camps, les séries.
 - `succes` : les badges. Ils sont recalculés depuis le journal, rien n'est enregistré à part.
 - `B` dans `route.js` : les quatre décors, trente jours chacun. `ZONES` : ce qu'on pose dans chaque tranche de dix jours.
-- Après le jour 120, les jours continuent de compter mais le grimpeur reste au sommet : la suite de la route reste à faire.
+- `lieu()` dans `app.js` dit sur quelle montagne dessiner un jour. Le passage au jour suivant un sommet lance `senvoler()`.
+- Après le jour 480, les jours continuent de compter mais le grimpeur reste au dernier sommet.
+- `config()` dans `app.js` : la première configuration, en trois étapes (accueil, objectifs, rythme), sans la route.
 - `LIM` : les limites des réglages.
 
 Les réglages de départ (2 jokers par mois) sont dans `$('begin').onclick`, le minimum de 2 objectifs est dans `draft`.

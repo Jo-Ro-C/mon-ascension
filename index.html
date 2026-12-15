@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr" data-version="2.1">
+<html lang="fr" data-version="3.0">
 <head>
 <meta charset="utf-8">
 <title>Mon ascension</title>
@@ -12,16 +12,17 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icone.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icone-180.png">
-<link rel="stylesheet" href="style.css?v=2.1">
+<link rel="stylesheet" href="style.css?v=3.0">
 </head>
 <body>
+<script>try{if(!localStorage.getItem('ascension.v1'))document.body.className='config'}catch{}</script>
 <div id="app">
 
 <section id="hero" aria-label="Ta route">
   <h1 class="sr">Mon ascension</h1>
-  <div id="scr"><div id="pile"></div></div><canvas id="neige" aria-hidden="true"></canvas>
+  <div id="scr"><div id="pile"></div></div><canvas id="temps" aria-hidden="true"></canvas>
   <div id="lvl"><span>Niveau</span><strong class="num" id="lvlN">…</strong><span id="zone"></span></div>
-  <button id="dep" hidden>Voir toute la route</button>
+  <button id="dep" hidden>Toute la route</button>
 </section>
 
 <main>
@@ -31,15 +32,31 @@
 <div id="abri" class="carte" hidden><h3>Mets ta partie à l'abri</h3><p>Pour l'instant, elle n'existe que sur cet appareil. Avec ton compte Google, elle est enregistrée en ligne et te suit partout.</p><div class="acts"><button type="button" class="goo cx"><svg class="g" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Se connecter avec Google</span></button><button class="alt" id="abN">Plus tard</button></div></div>
 
 <section id="start" hidden>
+  <div id="cH"><div id="cB" aria-hidden="true"></div><span id="cT" class="mute num"></span></div>
+  <div class="pas">
+    <div id="cI" aria-hidden="true"></div>
+    <h2 tabindex="-1">Prêt pour l'ascension ?</h2>
+    <p>Choisis tes objectifs, coche-les chaque jour et grimpe d'une étape à chaque journée réussie.</p>
   <div id="deja" hidden><div><h3>Sauvegarde ta progression</h3><p>Connecte-toi avec Google pour ne pas perdre ta partie et la retrouver sur tous tes appareils. Si tu as déjà joué, tu reprends là où tu en étais.</p></div><button type="button" class="goo cx"><svg class="g" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Se connecter avec Google</span></button><p class="mute">Facultatif : sans compte, ta partie reste uniquement sur cet appareil.</p></div>
-  <h2 id="sT">Choisis tes premiers objectifs</h2>
-  <p class="mute" id="sS" style="margin-top:8px">Tu pars du niveau 0. Touche un objectif pour le choisir et régler sa fréquence.</p>
-  <div class="tabs" id="preT" role="group" aria-label="Catégories"></div>
-  <ul id="pre"></ul>
-  <button type="button" class="alt plein" id="preA"></button>
-  <p class="mute" id="preN" role="status"></p>
-  <div class="set"><div><p>Minimum par jour</p><p class="mute">En dessous, tu redescends au dernier camp à minuit.</p></div><div class="step" data-k="min"></div></div>
-  <div class="acts"><button class="go" id="begin">Commencer l'ascension</button><button class="alt" id="back" hidden>Annuler</button><button class="alt imp" id="imp1">Restaurer un fichier</button></div>
+    <button class="alt imp plein" id="imp1">Restaurer une partie depuis un fichier</button>
+  </div>
+  <div class="pas" hidden>
+    <h2 id="sT" tabindex="-1"></h2>
+    <p class="mute" id="sS"></p>
+    <div class="tabs" id="preT" role="group" aria-label="Catégories"></div>
+    <ul id="pre"></ul>
+    <button type="button" class="alt plein" id="preA"></button>
+    <p class="mute" id="preN" role="status"></p>
+  </div>
+  <div class="pas" hidden>
+    <h2 tabindex="-1">Règle ton rythme</h2>
+    <p class="mute">Tu pourras tout changer plus tard dans l'onglet Règles.</p>
+    <div class="set"><div><p>Minimum par jour</p><p class="mute">Le nombre d'objectifs à faire pour monter d'une étape. En dessous, tu redescends au dernier camp à minuit.</p></div><div class="step" data-k="min"></div></div>
+    <div class="set"><div><p>Jokers par mois</p><p class="mute">Malade ou en déplacement : un joker t'évite de redescendre.</p></div><div class="step" data-k="jok"></div></div>
+    <div class="set" style="display:block"><p>Jours de repos</p><p class="mute">Tu ne redescends pas ces jours-là, mais tu peux quand même avancer.</p><div class="wk repos"></div></div>
+    <h3 id="cN"></h3><ul id="cR"></ul>
+  </div>
+  <div id="cP"><button class="alt" id="back" hidden></button><button class="go" id="begin"></button></div>
 </section>
 
 <section id="v-jour" hidden>
@@ -74,16 +91,16 @@
   <div class="acts" style="margin-bottom:4px"><button class="alt rst">Réinitialiser mes objectifs</button></div>
   <div class="set"><div><p>Minimum par jour</p><p class="mute">Objectifs à faire pour monter d'une étape.</p></div><div class="step" data-k="min"></div></div>
   <div class="set"><div><p>Jokers par mois</p><p class="mute">Malade ou en déplacement : un joker t'évite de redescendre.</p></div><div class="step" data-k="jok"></div></div>
-  <div class="set" style="display:block"><p>Jours de repos</p><p class="mute">Tu ne redescends pas ces jours-là, mais tu peux quand même avancer.</p><div class="wk" id="rest"></div></div>
+  <div class="set" style="display:block"><p>Jours de repos</p><p class="mute">Tu ne redescends pas ces jours-là, mais tu peux quand même avancer.</p><div class="wk repos"></div></div>
   <h3 style="margin-top:28px">Comment ça marche</h3>
-  <ul id="how"><li>Chaque journée où tu atteins ton minimum te fait monter d'une étape sur la route.</li><li>Une journée ratée te ramène au dernier camp. Il y en a un tous les 10 jours.</li><li>Tu pars de la prairie et le sommet est au jour 120. Le décor change tous les 30 jours : la prairie, la forêt, les rochers, puis les neiges.</li><li>Chaque objectif fait rapporte de l'XP, et l'XP ne se perd jamais. Le niveau 1 demande 100 XP, puis chaque niveau en demande 25 de plus.</li><li>S'il y a moins d'objectifs prévus que ton minimum, c'est le nombre prévu qui compte.</li><li>Le premier jour, tu ne risques rien.</li></ul>
+  <ul id="how"><li>Chaque journée où tu atteins ton minimum te fait monter d'une étape sur la route.</li><li>Une journée ratée te ramène au dernier camp. Il y en a un tous les 10 jours.</li><li>Tu pars de la prairie et le sommet est au jour 120. Le décor change tous les 30 jours : la prairie, la forêt, les rochers, puis les neiges. Et le sommet n'est pas la fin.</li><li>Chaque objectif fait rapporte de l'XP, et l'XP ne se perd jamais. Le niveau 1 demande 100 XP, puis chaque niveau en demande 25 de plus.</li><li>S'il y a moins d'objectifs prévus que ton minimum, c'est le nombre prévu qui compte.</li><li>Le premier jour, tu ne risques rien.</li></ul>
   <div id="save"><h3>Ta sauvegarde</h3>
     <div id="cOff"><p class="mute">Ta partie est enregistrée uniquement sur cet appareil. Connecte-toi pour la garder aussi en ligne et la retrouver sur tes autres appareils.</p><p id="cPb" class="pb" hidden></p><div class="acts"><button type="button" class="goo cx"><svg class="g" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Se connecter avec Google</span></button></div></div>
     <div id="cOn" hidden><p><b id="cMail"></b></p><p class="mute" id="cEtat" role="status"></p><div class="acts"><button class="alt" id="cOut">Se déconnecter</button><button class="alt" id="cDel">Supprimer mon compte</button></div></div>
     <p class="mute" style="margin-top:20px">Tu peux aussi garder une copie de ta partie dans un fichier.</p>
     <div class="acts"><button class="alt" id="exp">Télécharger une copie</button><button class="alt imp" id="imp2">Restaurer un fichier</button></div>
   </div>
-  <p id="ver" class="mute"><a href="confidentialite.html">Confidentialité</a> · Version 2.1</p>
+  <p id="ver" class="mute"><a href="confidentialite.html">Confidentialité</a> · Version 3.0</p>
 </section>
 
 <nav id="nav" hidden><button data-v="jour">Aujourd'hui</button><button data-v="journal">Journal</button><button data-v="succes">Succès<i id="sN" role="img" hidden></i></button><button data-v="regles">Règles</button></nav>
@@ -110,19 +127,22 @@
 
 <input type="file" id="file" accept=".json,application/json" hidden>
 <noscript>Ce jeu a besoin de JavaScript pour fonctionner.</noscript>
-<script src="route.js?v=2.1"></script>
-<script src="app.js?v=2.1"></script>
+<script src="route.js?v=3.0"></script>
+<script src="montagnes.js?v=3.0"></script>
+<script src="meteo.js?v=3.0"></script>
+<script src="vol.js?v=3.0"></script>
+<script src="app.js?v=3.0"></script>
 <script>
 /* Pendant une mise en ligne, le navigateur peut recevoir un mélange d'anciens et de nouveaux fichiers : on recharge jusqu'à ce qu'ils aillent ensemble. */
 (()=>{
   const e=document.documentElement,v=e.dataset.version,css=getComputedStyle(e).getPropertyValue('--version').replace(/["'\s]/g,'');
   let n=0;try{n=+sessionStorage.getItem('ascension.maj')||0}catch{n=99}
   const noter=x=>{try{x?sessionStorage.setItem('ascension.maj',x):sessionStorage.removeItem('ascension.maj')}catch{}};
-  if(window.vApp===v&&window.vRoute===v&&css===v)return noter(0);
-  const t=document.getElementById('xpL');
+  if(css===v&&['vApp','vRoute','vMontagnes','vMeteo','vVol'].every(x=>window[x]===v))return noter(0);
+  document.body.className='';const t=document.getElementById('xpL');
   if(n>=10){noter(0);t.textContent='Mise à jour en cours : rouvre le jeu dans quelques minutes.';return}
   noter(n+1);t.textContent='Mise à jour en cours…';
-  setTimeout(()=>Promise.allSettled(['./','style.css?v='+v,'route.js?v='+v,'app.js?v='+v].map(f=>fetch(f,{cache:'reload'}))).then(()=>location.reload()),n?5000:1000);
+  setTimeout(()=>Promise.allSettled(['./','style.css?v='+v,'route.js?v='+v,'montagnes.js?v='+v,'meteo.js?v='+v,'vol.js?v='+v,'app.js?v='+v].map(f=>fetch(f,{cache:'reload'}))).then(()=>location.reload()),n?5000:1000);
 })();
 </script>
 </body>

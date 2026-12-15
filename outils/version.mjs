@@ -7,6 +7,9 @@ const regles = {
   'index.html': [[`data-version="${N}"`, `data-version="${v}"`], [`\\?v=${N}`, `?v=${v}`], [`Version ${N}`, `Version ${v}`]],
   'style.css': [[`--version:"${N}"`, `--version:"${v}"`]],
   'route.js': [[`vRoute='${N}'`, `vRoute='${v}'`]],
+  'montagnes.js': [[`vMontagnes='${N}'`, `vMontagnes='${v}'`]],
+  'meteo.js': [[`vMeteo='${N}'`, `vMeteo='${v}'`]],
+  'vol.js': [[`vVol='${N}'`, `vVol='${v}'`]],
   'app.js': [[`vApp='${N}'`, `vApp='${v}'`]],
   'sw.js': [[`'ascension-${N}'`, `'ascension-${v}'`]],
 };

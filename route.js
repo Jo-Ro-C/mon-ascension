@@ -1,7 +1,7 @@
 /* La route : une montagne vue de dessus, de la prairie (jour 0) au sommet (jour 120).
    Une zone fait dix jours. B : les quatre décors, trois zones chacun. ZONES : ce qu'on pose dans chaque zone.
    Une position se donne en jours (j) ou en altitude (a, en px depuis le bas). Lumière à gauche, ombre à droite. */
-window.vRoute='2.1';
+window.vRoute='3.0';
 const Route=(()=>{
 const P=(d,f,x='')=>`<path d="${d}" fill="${f}" ${x}/>`,C=(x,y,r,f,o='')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${o}/>`,L=(d,s,w,x='')=>`<path d="${d}" fill="none" stroke="${s}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${x}/>`;
 const G=(x,y,s,c)=>`<g transform="translate(${x} ${y}) scale(${s})">${c}</g>`,E=(x,y,a,b,f,o='')=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${f}" ${o}/>`;
@@ -45,6 +45,7 @@ const S={
 };
 const hex=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16));function mix(a,b,k){a=hex(a);b=hex(b);return'#'+a.map((v,i)=>Math.round(v+(b[i]-v)*k).toString(16).padStart(2,'0')).join('')}
 const V={sapinN:()=>S.sapin('#4d8f86','#336b6c','#fff'),sapinJ:()=>S.sapin('#4a9a5c','#2f7a4b'),arbreF:()=>S.arbre('#3f8f4e','#2c6b3f','#6fb35c'),maisonB:()=>S.toit('#4a6fa8','#fff3e0'),maison:()=>S.toit('#d2472c','#fff3e0'),ferme:()=>S.toit('#a8552f','#f6dfba',0,27),cabane:()=>S.toit('#5a4636','#b5794a'),abri:()=>S.toit('#cf3519','#d7dbe6',0,23),chaletN:()=>S.toit('#8a4f2d','#c48a55','#fff',23),rocherN:()=>S.rocher('#a9b9cc','#7389a6','#fff'),rocherM:()=>S.rocher('#93a08a','#66755f'),pitonN:()=>S.piton('#a9bace','#7187a6','#fff'),pitonP:()=>S.piton('#a8948a','#715f5f','#f7fbff'),lavande:()=>S.champ('#a98bd6','#8b6cc0'),pre:()=>S.champ('#a9d35e','#8dbf4a'),lacG:()=>S.lac('#a9d8f0','#d9f1fc','#ffffff'),lacA:()=>S.lac('#3fa7b8','#7fd0d6','#cfc8bd')};
+V.mystere=()=>'<text y="0" font-family="Lilita One,Impact,sans-serif" font-size="50" text-anchor="middle" fill="#fff">?</text>';V.voile=()=>voileSol();
 const sp=n=>(V[n]||S[n])();
 
 /* ---- le chemin ---- */
