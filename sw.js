@@ -1,7 +1,7 @@
 /* Rend le jeu utilisable sans internet.
    En ligne : la dernière version publiée est toujours chargée. Hors ligne : la dernière copie connue.
    VERSION est mis à jour par outils/version.mjs. */
-const VERSION = 'ascension-2.0.1';
+const VERSION = 'ascension-2.1';
 const FICHIERS = ['./', 'style.css', 'route.js', 'app.js', 'vendor/nuage.js', 'confidentialite.html', 'manifest.webmanifest', 'fonts/lilita-one.woff2', 'fonts/figtree.woff2', 'icons/icone.svg', 'icons/icone-192.png'];
 
 self.addEventListener('install', e => {

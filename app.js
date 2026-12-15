@@ -1,5 +1,5 @@
 'use strict';
-window.vApp='2.0.1';
+window.vApp='2.1';
 {
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const CAT={corps:['Sport','#cf3519','<path d="M3 9v6M6.5 6.5v11M17.5 6.5v11M21 9v6M6.5 12h11"/>'],projet:['Travail','#2462c7','<path d="M4 20h16M6 16V9M11 16V4M16 16v-9"/>'],esprit:['Esprit','#7a3fb8','<path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1c3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14"/>'],vie:['Quotidien','#15795a','<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>']};
@@ -100,36 +100,51 @@ function boot(){
 addEventListener('storage',e=>{if(e.key===KEY&&e.newValue&&!picking){try{const o=clean(JSON.parse(e.newValue));if(o){use(o);draw()}}catch{}}});
 
 /* ---- la route : à l'accueil on voit l'étape du jour, dépliée on voit tout ---- */
-const calm=matchMedia('(prefers-reduced-motion:reduce)'),{PAS,ZH,chemin}=Route,zones=new Map();
+const calm=matchMedia('(prefers-reduced-motion:reduce)'),{PAS,ZH,HT,FIN,NZ,chemin}=Route,zones=new Map();
 $('pile').innerHTML=Route.marcheur;const hik=$('hiker');
-let pos=0,raf=0,vuL=null,vuP=0;
-const large=()=>$('pile').clientWidth/400,grand=()=>$('hero').classList.contains('max'),nbZ=()=>Math.floor((cfg?R.pos:0)/10)+11;
+let pos=0,raf=0,vuL=null,vuP=0,vaste=null;
+const large=()=>$('pile').clientWidth/400,grand=()=>$('hero').classList.contains('max');
+const effacerZones=()=>{for(const e of zones.values())e.remove();zones.clear()};
 function voir(){ /* ne garde dans la page que les décors proches de ce qu'on regarde */
-  const k=large(),H=nbZ()*ZH*k,s=$('scr'),bas=(H-s.scrollTop-s.clientHeight)/k,ht=(H-s.scrollTop)/k,a=Math.max(0,Math.floor((bas-250)/ZH)),b=Math.min(nbZ()-1,Math.floor((ht+250)/ZH));
+  const k=large(),H=HT*k,s=$('scr'),bas=(H-s.scrollTop-s.clientHeight)/k,ht=(H-s.scrollTop)/k,a=Math.max(0,Math.floor((bas-250)/ZH)),b=Math.min(NZ-1,Math.floor((ht+250)/ZH)),v=s.clientWidth>k*400+20;
+  if(v!==vaste){vaste=v;effacerZones()}
   for(const[i,e]of zones)if(i<a-1||i>b+1){e.remove();zones.delete(i)}
-  for(let i=a;i<=b;i++)if(!zones.has(i)){const e=document.createElement('div');e.className='zone';e.style.cssText=`bottom:${i*ZH/(nbZ()*ZH)*100}%;height:${100/nbZ()}%`;e.innerHTML=Route.zone(i);$('pile').insertBefore(e,hik);zones.set(i,e);marquer(e)}
+  for(let i=a;i<=b;i++)if(!zones.has(i)){const e=document.createElement('div');e.className='zone';e.style.cssText=`bottom:${i*ZH/HT*100}%;height:${Route.haut(i)/HT*100}%`;e.innerHTML=Route.zone(i,v);$('pile').insertBefore(e,hik);zones.set(i,e);marquer(e)}
+  neiger(((bas+ht)/2-60)/PAS);
 }
-function marquer(e){const f=e.querySelector('.fait');f.style.strokeDasharray=`${Math.max(0,Route.long(pos)-Route.long(+f.dataset.j))} 99999`;f.style.visibility=pos>+f.dataset.j?'':'hidden';e.querySelectorAll('.et').forEach(x=>x.classList.toggle('ok',+x.dataset.j<=pos+.02))}
-function cadrer(){const k=large(),s=$('scr');s.scrollTop=nbZ()*ZH*k-(60+(pos+.35)*PAS)*k-s.clientHeight*(innerWidth<900&&!grand()?.46:.5)}
-function place(p){
-  pos=p;const k=large(),q=chemin(p),n=chemin(p+.02),H=nbZ()*ZH*k;$('pile').style.height=H+'px';
+function marquer(e){const f=e.querySelectorAll('.fait');f.forEach(x=>{x.style.strokeDasharray=`${Math.max(0,Route.long(pos)-Route.long(+x.dataset.j))} 99999`;x.style.visibility=pos>+x.dataset.j?'':'hidden'});e.querySelectorAll('.et').forEach(x=>x.classList.toggle('ok',+x.dataset.j<=pos+.02))}
+function cadrer(){const k=large(),s=$('scr');s.scrollTop=HT*k-(60+(pos+.35)*PAS)*k-s.clientHeight*(innerWidth<900&&!grand()?.46:.5)}
+function place(p){ /* au-delà du sommet, le grimpeur reste au sommet en attendant la suite de la route */
+  pos=p=Math.min(p,FIN);const k=large(),q=chemin(p),n=chemin(p+.02),H=HT*k;$('pile').style.height=H+'px';
   hik.style.width=100*k+'px';hik.style.transform=`translate(${(q.x-50)*k}px,${H-(q.a+75)*k}px)`;hik.firstChild.setAttribute('transform',`scale(${n.x<q.x-.1?-1.2:1.2} 1.2)`);
   if(!grand())cadrer();voir();for(const e of zones.values())marquer(e);
 }
+/* la neige : quelques flocons vers le jour 80, de plus en plus en approchant du sommet */
+const toile=$('neige'),pinceau=toile.getContext('2d'),flocons=[];let froid=0,anim=0,tps=0;
+function neiger(j){froid=calm.matches?0:Math.max(0,Math.min(1,(j-78)/30));if(froid&&!anim){tps=0;anim=requestAnimationFrame(tomber)}}
+function tomber(t){
+  const w=toile.clientWidth,h=toile.clientHeight,r=Math.min(2,devicePixelRatio||1),n=Math.round(froid*Math.min(170,w*h/2100)),dt=Math.min(.05,tps?(t-tps)/1000:0);tps=t;
+  if(toile.width!==Math.round(w*r)||toile.height!==Math.round(h*r)){toile.width=Math.round(w*r);toile.height=Math.round(h*r)}
+  pinceau.setTransform(r,0,0,r,0,0);pinceau.clearRect(0,0,w,h);
+  if(!n||document.hidden){anim=0;flocons.length=0;return}
+  while(flocons.length<n)flocons.push({x:Math.random()*w,y:Math.random()*h,r:1.2+Math.random()**2*3.2,f:Math.random()*7});flocons.length=n;
+  for(const c of[['rgba(70,105,150,.35)',1],['#fff',0]]){pinceau.fillStyle=c[0];pinceau.beginPath();for(const f of flocons){pinceau.moveTo(f.x+f.r+c[1],f.y+c[1]);pinceau.arc(f.x+c[1],f.y+c[1],f.r,0,7)}pinceau.fill()}
+  for(const f of flocons){f.y+=(26+f.r*17)*dt;f.x+=(14+Math.sin(t/900+f.f)*16)*dt;if(f.y>h+6){f.y=-6;f.x=Math.random()*w}if(f.x>w+6)f.x=-6}
+  anim=requestAnimationFrame(tomber);
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)voir()});
 function aller(to){
-  cancelAnimationFrame(raf);if(calm.matches||document.hidden||Math.abs(to-pos)<.004)return place(to);
+  to=Math.min(to,FIN);cancelAnimationFrame(raf);if(calm.matches||document.hidden||Math.abs(to-pos)<.004)return place(to);
   const a=pos,t0=performance.now(),ms=Math.min(2800,500+900*Math.abs(to-a)),g=t=>{const u=Math.min(1,Math.max(0,(t-t0)/ms));place(a+(to-a)*(u<.5?2*u*u:1-(2-2*u)**2/2));if(u<1)raf=requestAnimationFrame(g)};raf=requestAnimationFrame(g);
 }
 function party(){$('lvl').classList.remove('pop');void $('lvl').offsetWidth;$('lvl').classList.add('pop');if(calm.matches)return;for(let i=0;i<26;i++){const c=document.createElement('i');c.className='conf';c.style.cssText=`left:${Math.random()*100}%;background:${['#ffc52e','#cf3519','#ffffff','#2a1230'][i%4]};animation-delay:${Math.random()*.5}s`;$('hero').append(c);setTimeout(()=>c.remove(),2400)}}
-let nz=0;
 function scene(){
   const l=cfg?R.l:0,p=cfg?R.pos:0,but=cfg?R.but:0,f=cfg?R.f:0;
-  if(nz!==nbZ()){nz=nbZ();for(const e of zones.values())e.remove();zones.clear()}
   if(vuL===null)place(but);else{if(l>vuL||(p>vuP&&p%10===0))party();aller(but)}
-  vuL=l;vuP=p;$('lvlN').textContent=l;$('zone').textContent=Route.nom(Math.floor(p/10));$('dep').hidden=!cfg;
+  vuL=l;vuP=p;$('lvlN').textContent=l;$('zone').textContent=Route.nom(p);$('dep').hidden=!cfg;
   $('xpL').textContent=cfg?`${nf(R.xp-R.base)} / ${nf(R.size)} XP`:'0 / 100 XP';$('xpR').textContent=`Niveau ${l+1} dans ${nf(cfg?R.base+R.size-R.xp:100)} XP`;$('xpB').style.width=f*100+'%';
 }
-function deplier(on){$('hero').classList.toggle('max',on);document.querySelector('main').inert=on;$('dep').textContent=on?'Replier':'Voir toute la route';document.body.style.overflow=on?'hidden':'';for(const e of zones.values())e.remove();zones.clear();place(pos);cadrer();voir()}
+function deplier(on){$('hero').classList.toggle('max',on);document.querySelector('main').inert=on;$('dep').textContent=on?'Replier':'Voir toute la route';document.body.style.overflow=on?'hidden':'';effacerZones();place(pos);cadrer();voir()}
 $('dep').onclick=()=>deplier(!grand());$('scr').onscroll=voir;addEventListener('resize',()=>place(pos));
 addEventListener('keydown',e=>{if(e.key==='Escape'&&grand()){deplier(false);$('dep').focus()}});
 $('pile').onclick=e=>{const g=e.target.closest?.('.et.ok'),d=g&&cfg&&R.par[g.dataset.j];if(grand()&&d){deplier(false);cur=d;view='jour';draw()}};
@@ -200,10 +215,10 @@ function succes(){
     if(g.st==='ok'){r++;if(rate)retour=Math.max(retour,Math.min(3,r))}else if(g.st==='miss'){r=0;rate=true}}
   const b=(id,nom,quoi,a,but,img,fond)=>({id,nom,quoi,a:Math.min(a,but),but,img,fond,ok:a>=but});
   return[
-   ['La route',[b('r1','Premier pas','Atteindre le jour 1',R.haut,1,'drapeau','#58b7d8'),b('r10','Campeur','Atteindre le camp 10',R.haut,10,'tente','#5fae7a'),b('r30','Montagnard','Atteindre le camp 30',R.haut,30,'bouquetin','#f0c877'),b('r50','Cœur de lave','Atteindre le camp 50',R.haut,50,'cone','#f2a08c'),b('r70','La tête dans les nuages','Atteindre le camp 70',R.haut,70,'ballon','#a9c9f7'),b('r100','Décrocheur de lune','Atteindre le camp 100',R.haut,100,'terre','#34386b')]],
-   ['La régularité',[b('s3','Bien lancé',"3 jours validés d'affilée",R.rec,3,'fleurs','#bfe0a0'),b('s7','Semaine parfaite',"7 jours validés d'affilée",R.rec,7,'feu','#4a3570'),b('s14','Solide',"14 jours validés d'affilée",R.rec,14,'cairn','#f8d3c4'),b('s30','Mois de fer',"30 jours validés d'affilée",R.rec,30,'refuge','#8fb9e0'),b('s100','Inarrêtable',"100 jours validés d'affilée",R.rec,100,'fusee','#3d2a78'),b('retour','Retour en force','3 jours validés après une journée ratée',retour,3,'renard','#9fd6b8')]],
-   ['Les niveaux',[b('n5','Apprenti','Atteindre le niveau 5',R.l,5,'champi','#bfe3c8'),b('n10','Confirmé','Atteindre le niveau 10',R.l,10,'chalet','#ffd98a'),b('n25','Expert','Atteindre le niveau 25',R.l,25,'chateau','#b7a4e8'),b('n50','Légende','Atteindre le niveau 50',R.l,50,'astro','#4b3a9a')]],
-   ['Les objectifs',[b('sport','Athlète','25 objectifs sport',n.corps,25,'@corps'),b('travail','Bosseur','25 objectifs travail',n.projet,25,'@projet'),b('esprit','Esprit vif','25 objectifs esprit',n.esprit,25,'@esprit'),b('vie','Vie bien rangée','25 objectifs quotidien',n.vie,25,'@vie'),b('quatre','Touche-à-tout','Les 4 catégories le même jour',quatre,1,'arc','#e8f2ff'),b('plein','Sans faute','Tout faire un jour, avec au moins 3 objectifs prévus',plein,1,'cristaux','#3f78b0'),b('jour100','Grosse journée','Gagner 100 XP en un jour',best,100,'moulin','#a8d4ea'),b('cent','Centurion','100 objectifs faits',tous,100,'hibou','#f3c9a4'),b('cinqcents','Infatigable','500 objectifs faits',tous,500,'anneaux','#2c2560')]]];
+   ['La route',[b('r1','Premier pas','Atteindre le jour 1',R.haut,1,'drapeau','#58b7d8'),b('r10','Campeur','Atteindre le camp 10',R.haut,10,'tente','#5fae7a'),b('r30','Sous les sapins','Atteindre la forêt, au jour 30',R.haut,30,'cerf','#a9d8a0'),b('r60','Haute altitude','Atteindre les rochers, au jour 60',R.haut,60,'bouquetin','#f0c877'),b('r90','Premières neiges','Atteindre les neiges, au jour 90',R.haut,90,'bonhomme','#8fb9e0'),b('r120','Au sommet','Atteindre le sommet, au jour 120',R.haut,120,'sommet','#5a9ade')]],
+   ['La régularité',[b('s3','Bien lancé',"3 jours validés d'affilée",R.rec,3,'fleurs','#bfe0a0'),b('s7','Semaine parfaite',"7 jours validés d'affilée",R.rec,7,'maison','#a8d4ea'),b('s14','Solide',"14 jours validés d'affilée",R.rec,14,'cairn','#f8d3c4'),b('s30','Mois de fer',"30 jours validés d'affilée",R.rec,30,'refuge','#8fb9e0'),b('s100','Inarrêtable',"100 jours validés d'affilée",R.rec,100,'aigle','#bfe0f5'),b('retour','Retour en force','3 jours validés après une journée ratée',retour,3,'renard','#9fd6b8')]],
+   ['Les niveaux',[b('n5','Apprenti','Atteindre le niveau 5',R.l,5,'champi','#bfe3c8'),b('n10','Confirmé','Atteindre le niveau 10',R.l,10,'chalet','#ffd98a'),b('n25','Expert','Atteindre le niveau 25',R.l,25,'feu','#4a3570'),b('n50','Légende','Atteindre le niveau 50',R.l,50,'piton','#f7c98a')]],
+   ['Les objectifs',[b('sport','Athlète','25 objectifs sport',n.corps,25,'@corps'),b('travail','Bosseur','25 objectifs travail',n.projet,25,'@projet'),b('esprit','Esprit vif','25 objectifs esprit',n.esprit,25,'@esprit'),b('vie','Vie bien rangée','25 objectifs quotidien',n.vie,25,'@vie'),b('quatre','Touche-à-tout','Les 4 catégories le même jour',quatre,1,'fanions','#a9c9f7'),b('plein','Sans faute','Tout faire un jour, avec au moins 3 objectifs prévus',plein,1,'cristaux','#3f78b0'),b('jour100','Grosse journée','Gagner 100 XP en un jour',best,100,'moulin','#a8d4ea'),b('cent','Centurion','100 objectifs faits',tous,100,'hibou','#f3c9a4'),b('cinqcents','Infatigable','500 objectifs faits',tous,500,'cabane','#b5d99c')]]];
 }
 const obtenus=()=>cfg&&R?succes().flatMap(g=>g[1]).filter(b=>b.ok):[],SUC='ascension.succes',vus=()=>{try{return JSON.parse(localStorage.getItem(SUC))||[]}catch{return[]}};
 function pastille(){const v=vus(),n=obtenus().filter(b=>!v.includes(b.id)).length;$('sN').hidden=!n;$('sN').textContent=n;$('sN').setAttribute('aria-label',n>1?`${n} nouveaux`:'1 nouveau')}
@@ -228,7 +243,7 @@ function mark(q,n){ /* n : nouvelle quantité, ou undefined pour cocher / décoc
   else{if(n!==undefined)D.count[q.id]=n;if(n===undefined||n>=q.goal){D.done[q.id]={xp:q.xp,n:q.name,c:q.cat};if(q.goal)D.count[q.id]=Math.max(q.goal,n||0)}}
   setDay(d,D);const now=!!D.done[q.id],back=()=>setDay(d,old);
   const neufs=now&&!was?obtenus().filter(b=>!eus.includes(b.id)):[];
-  if(now&&!was)toast(neufs.length?`Succès obtenu : ${neufs.at(-1).nom}`:R.pos>p&&R.pos%10===0?`Camp ${R.pos} atteint !`:R.l>l?`Niveau ${R.l} atteint !`:`+${q.xp} XP`,back);else if(was&&!now)toast(`Décoché, −${q.xp} XP`,back);
+  if(now&&!was)toast(neufs.length?`Succès obtenu : ${neufs.at(-1).nom}`:R.pos>p&&R.pos===FIN?'Sommet atteint !':R.pos>p&&R.pos%10===0?`Camp ${R.pos} atteint !`:R.l>l?`Niveau ${R.l} atteint !`:`+${q.xp} XP`,back);else if(was&&!now)toast(`Décoché, −${q.xp} XP`,back);
 }
 $('list').onclick=e=>{const b=e.target.closest('button'),q=b&&quests.find(x=>x.id===b.closest('li').dataset.id);if(!q)return;if(b.className==='ck')mark(q);else if(b.className==='plus')mark(q,((days[cur]?.count||{})[q.id]||0)+(q.step||1));else edit(q)};
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(b){tabJ=b.dataset.c;b.focus();draw()}};
