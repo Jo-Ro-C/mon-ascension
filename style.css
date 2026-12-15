@@ -1,6 +1,6 @@
 @font-face{font-family:"Lilita One";src:url(fonts/lilita-one.woff2) format("woff2");font-display:swap}
 @font-face{font-family:Figtree;src:url(fonts/figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
-:root{--version:"3.3";color-scheme:light dark;--bg:light-dark(#ffffff,#1c0d22);--soft:light-dark(#fff1e6,#2c1735);--line:light-dark(#ecd9d4,#4a2d54);--ink:light-dark(#2a1230,#fdf0ee);--mute:light-dark(#6d5170,#c9aecb);--hot:light-dark(#cf3519,#ff8466);--btn:#cf3519;--sun:#ffc52e;--dark:#2a1230;--disp:"Lilita One","Arial Rounded MT Bold",Impact,sans-serif}
+:root{--version:"3.4";color-scheme:light dark;--bg:light-dark(#ffffff,#1c0d22);--soft:light-dark(#fff1e6,#2c1735);--line:light-dark(#ecd9d4,#4a2d54);--ink:light-dark(#2a1230,#fdf0ee);--mute:light-dark(#6d5170,#c9aecb);--hot:light-dark(#cf3519,#ff8466);--btn:#cf3519;--sun:#ffc52e;--dark:#2a1230;--disp:"Lilita One","Arial Rounded MT Bold",Impact,sans-serif}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
@@ -12,9 +12,9 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .mute{color:var(--mute)}.num{font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(-.4px -1000px 0)}
 #hero{position:relative;height:calc(370px + env(safe-area-inset-top,0px));overflow:hidden;background:#9dd46a}#temps{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
-#scr{height:100%;overflow:hidden}#pile{position:relative;width:min(100%,640px);margin:auto}.zone{position:absolute;left:0;width:100%}.zone svg{display:block;width:100%;height:100%;overflow:visible;clip-path:inset(-3px -1000px)}
+#scr{height:100%;overflow:hidden}#pile{position:relative;width:min(100%,640px);margin:auto}.zone{position:absolute;left:0;width:100%}.zone svg{position:absolute;inset:0;display:block;width:100%;height:100%;overflow:visible;clip-path:inset(-.4px -1000px 0)}.zone .fond,#hiker{will-change:transform}
 #hiker{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}.et path{opacity:0}.et.ok .o{fill:#ffc52e}.et.ok path{opacity:1}
 #lvl{position:absolute;z-index:2;left:max(14px,env(safe-area-inset-left,0px));top:calc(14px + env(safe-area-inset-top,0px));min-width:84px;padding:9px 14px 10px;border-radius:18px;background:var(--dark);color:#fff;text-align:center;line-height:1.1}
 #lvl span{display:block;font-weight:700;font-size:15px}#lvl strong{display:block;font:400 50px/1 var(--disp);color:var(--sun);margin:1px 0 2px}
@@ -99,7 +99,7 @@ input[type=text],input[type=number]{width:100%;height:50px;border-radius:12px;bo
 .pb{color:var(--hot);font-weight:700;margin-top:10px}.pile{display:grid;gap:10px;margin-top:20px}.nu{background:none}#cMail{overflow-wrap:anywhere}a{color:var(--hot)}
 #page{max-width:720px;margin:auto;padding:28px max(18px,env(safe-area-inset-left,0px)) 64px}#page h1{font:400 clamp(30px,8vw,42px)/1.05 var(--disp);margin:18px 0 8px}#page h2{font-size:23px;margin:30px 0 8px}#page ul{padding-left:20px;margin:8px 0}#page li{margin:5px 0}#page p+p{margin-top:10px}
 @media(min-width:900px){#toast{left:72.5%;bottom:24px}}
-nav button{position:relative;padding:0 4px;font-size:15px}#sN{position:absolute;top:2px;right:8px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--btn);color:#fff;font:800 13px/20px Figtree,system-ui,sans-serif}
+nav button{position:relative;padding:0 4px;font-size:15px}#sN{position:absolute;top:2px;left:calc(50% + 17px);min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--btn);color:#fff;font:800 13px/20px Figtree,system-ui,sans-serif}
 #suR{margin:14px 0 26px;padding:16px;border-radius:18px;background:var(--soft)}#suR b{font:400 26px/1.1 var(--disp);display:block;margin-bottom:4px}
 .badges{list-style:none;margin:12px 0 30px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:12px}.badges li{display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px;padding:16px 10px 14px;border-radius:18px;background:var(--soft);line-height:1.3}.badges b{font-size:16px;margin-top:9px}.badges em{font-style:normal;font-size:13px;background:var(--btn);color:#fff;border-radius:8px;padding:1px 7px;white-space:nowrap}.badges .mute{font-size:14px}.badges .num{font-size:14px;font-weight:700}
 .med{width:88px;height:88px;border-radius:50%;background:var(--f);border:5px solid var(--sun);box-shadow:inset 0 0 0 3px #0000001f;overflow:hidden}.med svg{display:block;width:100%;height:100%}li:not(.ok)>.med{filter:grayscale(1);opacity:.42;border-color:#9a8a9c}
@@ -136,3 +136,11 @@ nav button{position:relative;padding:0 4px;font-size:15px}#sN{position:absolute;
 .mod{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.mod button{padding:6px 4px 9px;border-radius:14px;background:var(--soft);font-weight:700;font-size:15px;line-height:1.15}.mod svg{display:block;width:100%;height:62px;margin-bottom:4px;border-radius:10px;background:#d5edf7}.mod.deux{grid-template-columns:repeat(2,minmax(0,1fr))}.mod [aria-pressed=true]{background:var(--sun);color:var(--dark)}
 .cou{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}.cou button{height:46px;border-radius:14px;background:var(--c);border:1px solid light-dark(#2a123033,#ffffff40)}.cou [aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}
 #dLk .row{position:sticky;bottom:-22px;margin:18px -20px -22px;padding:12px 20px 18px;background:var(--bg);border-top:1px solid var(--line)}#lkT{outline:0}
+
+/* sur téléphone, le niveau et le bouton prennent moins de place sur la route */
+@media(max-width:899px){#lvl{min-width:76px;padding:7px 11px 8px;border-radius:16px}#lvl span{font-size:14px}#lvl strong{font-size:40px}#dep{padding:0 13px;font-size:15px}}
+
+/* choix bien alignés, quelle que soit la largeur */
+#fW{grid-template-columns:repeat(3,minmax(0,1fr))}#fX{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:460px){#fX{grid-template-columns:repeat(2,minmax(0,1fr))}#fW button{padding-inline:2px}}
+@media(max-width:380px){#nav{padding-inline:6px;gap:2px}#nav button{font-size:14px;padding-inline:2px}}
+dialog{border:1px solid light-dark(transparent,#5b3a63)}

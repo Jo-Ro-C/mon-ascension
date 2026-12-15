@@ -1,5 +1,5 @@
 'use strict';
-window.vApp='3.3';
+window.vApp='3.4';
 {
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const CAT={corps:['Sport','#cf3519','<path d="M3 9v6M6.5 6.5v11M17.5 6.5v11M21 9v6M6.5 12h11"/>'],projet:['Travail','#2462c7','<path d="M4 20h16M6 16V9M11 16V4M16 16v-9"/>'],esprit:['Esprit','#7a3fb8','<path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1c3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14"/>'],vie:['Quotidien','#15795a','<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>'],addict:['Addiction','#b04a12','<path d="M10 14.500l-2.500 2.500a3.500 3.500 0 0 1-5-5l3-3M14 9.500l2.500-2.500a3.500 3.500 0 0 1 5 5l-3 3M8 3.500v2.500M3.500 8h2.500M16 20.500v-2.500M20.500 16h-2.500"/>']};
@@ -108,7 +108,7 @@ addEventListener('storage',e=>{if(e.key===KEY&&e.newValue&&!picking){try{const o
 /* ---- la route : à l'accueil on voit l'étape du jour, dépliée on voit tout ---- */
 const calm=matchMedia('(prefers-reduced-motion:reduce)'),{PAS,ZH,HT,FIN,NZ,M,chemin}=Route,zones=new Map(),temps=Meteo($('temps'));
 $('pile').innerHTML=Route.marcheur;const hik=$('hiker');
-let mt=0,pos=0,raf=0,vuL=null,vuP=0,vaste=null,vol=false; /* mt : montagne affichée ; pos : jour sur cette montagne, de 0 à FIN */
+let mt=0,pos=0,raf=0,vuL=null,vuP=0,vaste=null,taille=0,vol=false,prevu=0; /* mt : montagne affichée ; pos : jour sur cette montagne, de 0 à FIN */
 const large=()=>$('pile').clientWidth/400,grand=()=>$('hero').classList.contains('max');
 /* où dessiner le jour p : au sommet tant que le jour suivant n'a pas été atteint, sinon au pied de la montagne d'après */
 function lieu(p,haut){let m=Math.min(M.length-1,Math.floor(p/FIN)),j=p-m*FIN;if(m&&haut<=m*FIN){m--;j=FIN}return{m,j:Math.min(j,FIN)}}
@@ -118,14 +118,15 @@ function voir(){ /* ne garde dans la page que les décors proches de ce qu'on re
   const H=HT*k,s=$('scr'),bas=(H-s.scrollTop-s.clientHeight)/k,ht=(H-s.scrollTop)/k,a=Math.max(0,Math.floor((bas-250)/ZH)),b=Math.min(NZ-1,Math.floor((ht+250)/ZH)),v=s.clientWidth>k*400+20,[type,force]=M[mt].meteo;
   if(v!==vaste){vaste=v;effacerZones()}
   for(const[i,e]of zones)if(i<a-1||i>b+1){e.remove();zones.delete(i)}
-  for(let i=a;i<=b;i++)if(!zones.has(i)){const e=document.createElement('div');e.className='zone';e.style.cssText=`bottom:${i*ZH/HT*100}%;height:${Route.haut(i)/HT*100}%`;e.innerHTML=Route.zone(i,v,mt);$('pile').insertBefore(e,hik);zones.set(i,e);marquer(e)}
+  for(let i=a;i<=b;i++)if(!zones.has(i)){const e=document.createElement('div');e.className='zone';e.style.cssText=Route.caler(i,k);e.innerHTML=Route.zone(i,v,mt);$('pile').insertBefore(e,hik);zones.set(i,e);marquer(e)}
+  if(!prevu&&self.requestIdleCallback)prevu=requestIdleCallback(()=>{prevu=0;for(const i of[b+1,a-1])if(i>=0&&i<NZ)Route.zone(i,v,mt)},{timeout:4000});
   temps.regler(type,calm.matches?0:force(((bas+ht)/2-60)/PAS));
 }
 function marquer(e){const f=e.querySelectorAll('.fait');f.forEach(x=>{x.style.strokeDasharray=`${Math.max(0,Route.long(pos)-Route.long(+x.dataset.j))} 99999`;x.style.visibility=pos>+x.dataset.j?'':'hidden'});e.querySelectorAll('.et').forEach(x=>x.classList.toggle('ok',+x.dataset.j<=pos+.02))}
 /* près du sommet, on regarde un peu plus haut pour voir ce qui dépasse des nuages */
 function cadrer(){const k=large(),s=$('scr'),h=Math.max(0,pos-FIN+1)*.42;s.scrollTop=HT*k-(60+(pos+.35+h)*PAS)*k-s.clientHeight*(innerWidth<900&&!grand()?.46:.5)}
 function place(p){
-  pos=p;const k=large();if(!k)return;const q=chemin(p),n=chemin(p+.02),H=HT*k;$('pile').style.height=H+'px';
+  pos=p;const k=large();if(!k)return;const q=chemin(p),n=chemin(p+.02),H=Route.hauteur(k);if(k!==taille){taille=k;effacerZones()}$('pile').style.height=H+'px';
   hik.style.width=100*k+'px';hik.style.transform=`translate(${(q.x-50)*k}px,${H-(q.a+75)*k}px)`;hik.firstChild.setAttribute('transform',`scale(${n.x<q.x-.1?-1.2:1.2} 1.2)`);
   if(!grand())cadrer();voir();for(const e of zones.values())marquer(e);
 }
@@ -325,7 +326,7 @@ function config(){
   document.querySelectorAll('#start .pas').forEach((e,k)=>e.hidden=k!==etape);
   $('cB').innerHTML=Array.from({length:n},(_,k)=>`<i class="${k<=i?'on':''}"></i>`).join('');$('cT').textContent=`Étape ${i+1} sur ${n}`;
   $('back').textContent=etape===debut?'Annuler':'Retour';$('back').hidden=etape===debut&&!picking;
-  $('begin').textContent=etape===0?"C'est parti":picking?'Valider':etape<3?'Continuer':"Commencer l'ascension";
+  $('begin').textContent=etape===0?"C'est parti":picking?'Valider':etape<3?'Continuer':'Commencer';
   if(etape===1)garderobe($('lkC'));
   const l=pool.filter((_,k)=>chosen.has(k)).map(p=>reglage(p).name);$('cR').innerHTML=l.map(x=>`<li>${esc(x)}</li>`).join('');
 }
@@ -376,7 +377,7 @@ function form(){
   for(const x of['fWz','fTz','fXz'])$(x).hidden=a;$('fBz').hidden=!a||bloc;$('fH').hidden=!a;$('fCz').hidden=E.libre||a&&bloc;
   $('dT').textContent=a?(E.neuf?'Ce que tu veux arrêter':"Modifier l'addiction"):E.neuf?'Nouvel objectif':E.pris||!E.libre?"Modifier l'objectif":'Règle ton objectif';
   $('fNl').textContent=a?'Nom':"Nom de l'objectif";$('fN').placeholder=a?'Ex. : les écrans au lit':'Ex. : avancer 1 h sur mon projet';
-  $('fOk').textContent=E.libre&&!E.pris?(a?'Ajouter':'Choisir cet objectif'):'Enregistrer';
+  $('fOk').textContent=E.libre&&!E.pris?(a?'Ajouter':'Choisir'):'Enregistrer';
 }
 function edit(q,cat_,pi){ /* pi : place dans la liste à choisir (-1 pour une création), sinon objectif en cours de partie */
   if(!ok())return;const libre=pi!==undefined,p=pi>=0?pool[pi]:null,src=p?reglage(p):q,s=src&&sch(src,today),pris=p&&chosen.has(pi);

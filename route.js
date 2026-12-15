@@ -1,7 +1,7 @@
 /* La route : une montagne vue de dessus, de la prairie (jour 0) au sommet (jour 120).
    Une zone fait dix jours. B : les quatre décors, trois zones chacun. ZONES : ce qu'on pose dans chaque zone.
    Une position se donne en jours (j) ou en altitude (a, en px depuis le bas). Lumière à gauche, ombre à droite. */
-window.vRoute='3.3';
+window.vRoute='3.4';
 const Route=(()=>{
 const P=(d,f,x='')=>`<path d="${d}" fill="${f}" ${x}/>`,C=(x,y,r,f,o='')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${o}/>`,L=(d,s,w,x='')=>`<path d="${d}" fill="none" stroke="${s}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${x}/>`;
 const G=(x,y,s,c)=>`<g transform="translate(${x} ${y}) scale(${s})">${c}</g>`,E=(x,y,a,b,f,o='')=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${f}" ${o}/>`;
@@ -40,12 +40,12 @@ const S={
  souche:()=>P('M-9,0V-9H9V0Q0,4 -9,0Z','#7c4f33')+E(0,-9,9,4.4,'#e3bd8c')+E(0,-9,5,2.4,'none','stroke="#a9794e" stroke-width="1.4"'),
  champ:(a='#f2cf63',b='#dcb045')=>P('M-40,0L-28,-38H42L34,2Z',a)+[0,1,2,3,4,5].map(i=>P(`M${-34+i*12},0L${-23+i*11.5},-38h5.6L${-28.5+i*12.2},.4Z`,b)).join(''),
  lac:(a='#57b6dd',b='#8ad3ee',c='#e9d9a4')=>P('M-52,-14C-56,-34 -20,-40 4,-37C34,-42 58,-28 52,-13C46,6 14,1 -6,4C-30,8 -50,2 -52,-14Z',c)+P('M-46,-15C-48,-30 -18,-34 4,-31C30,-36 50,-26 46,-14C40,0 12,-4 -6,-2C-28,2 -44,-2 -46,-15Z',a)+P('M-38,-19C-36,-28 -14,-30 2,-27C-10,-24 -22,-24 -38,-19Z',b)+L('M8,-14h16M-18,-10h12M18,-21h10','#fff',2,'opacity=".7"'),
- congere:(c='#ffffff')=>P('M-30,-6C-27,-13 -15,-10 -6,-14C6,-19 23,-14 30,-8C35,-2 17,2 7,0C-5,5 -35,3 -30,-6Z',c),
+ congere:()=>P('M-31,-5C-27,-13 -15,-10 -6,-14C6,-19 23,-14 31,-7C35,0 17,4 7,2C-5,7 -36,5 -31,-5Z','#bccbdc')+P('M-30,-6C-27,-13 -15,-10 -6,-14C6,-19 23,-14 30,-8C33,-4 17,0 7,-2C-5,3 -34,1 -30,-6Z','#eef4fa'),
  sommet:()=>S.piton('#b7c6d8','#7f95b3','#fff')+G(-2,-60,.8,S.drapeau())
 };
 const hex=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16));function mix(a,b,k){a=hex(a);b=hex(b);return'#'+a.map((v,i)=>Math.round(v+(b[i]-v)*k).toString(16).padStart(2,'0')).join('')}
 const V={sapinN:()=>S.sapin('#4d8f86','#336b6c','#fff'),sapinJ:()=>S.sapin('#4a9a5c','#2f7a4b'),arbreF:()=>S.arbre('#3f8f4e','#2c6b3f','#6fb35c'),maisonB:()=>S.toit('#4a6fa8','#fff3e0'),maison:()=>S.toit('#d2472c','#fff3e0'),ferme:()=>S.toit('#a8552f','#f6dfba',0,27),cabane:()=>S.toit('#5a4636','#b5794a'),abri:()=>S.toit('#cf3519','#d7dbe6',0,23),chaletN:()=>S.toit('#8a4f2d','#c48a55','#fff',23),rocherN:()=>S.rocher('#a9b9cc','#7389a6','#fff'),rocherM:()=>S.rocher('#93a08a','#66755f'),pitonN:()=>S.piton('#a9bace','#7187a6','#fff'),pitonP:()=>S.piton('#a8948a','#715f5f','#f7fbff'),lavande:()=>S.champ('#a98bd6','#8b6cc0'),pre:()=>S.champ('#a9d35e','#8dbf4a'),lacG:()=>S.lac('#a9d8f0','#d9f1fc','#ffffff'),lacA:()=>S.lac('#3fa7b8','#7fd0d6','#cfc8bd')};
-V.mystere=()=>'<text y="0" font-family="Lilita One,Impact,sans-serif" font-size="50" text-anchor="middle" fill="#fff">?</text>';V.voile=()=>voileSol();
+V.touffeF=()=>S.touffe('#7cc06a');V.mystere=()=>'<text y="0" font-family="Lilita One,Impact,sans-serif" font-size="50" text-anchor="middle" fill="#fff">?</text>';V.voile=()=>voileSol();
 const sp=n=>(V[n]||S[n])();
 
 /* ---- le chemin ---- */
@@ -65,16 +65,17 @@ const ZONES=[
  {f:[['riv',5.5]],o:[['champ',2,1],['lavande',1,1],['eglise',1,.8],['maison',3,.9],['maisonB',2,.9],['moulin',1,1],['arbre',9,1],['foin',2,1],['mouton',4,.95],['barriere',2,.9],['fleurs',9,.8],['touffe',16,.9]]},
  {f:[['fal',12.5,24],['riv',17.5]],o:[['lac',1,1],['champ',1,1],['pre',2,1],['ferme',2,.95],['moulin',1,1],['arbre',15,1],['vache',3,.9],['foin',3,1],['mouton',3,.95],['barriere',2,.9],['fleurs',9,.8],['touffe',16,.9]]},
  {f:[['riv',23.5],['fal',27.5,32]],o:[['pre',1,1],['ferme',1,.9],['arbre',16,1],['sapinJ',9,.95],['vache',4,.9],['rocherM',4,.9],['fleurs',10,.8],['touffe',16,.9]]},
- {f:[['fal',30.58,62],['riv',35.5]],o:[['cabane',1,1],['sapin',34,1.05],['arbreF',10,1],['cerf',2,.8],['champi',3,.6],['souche',4,.9],['rocherM',4,.9],['touffe',12,.8]]},
- {f:[['fal',44.5,40]],o:[['lac',1,1],['cabane',1,1],['sapin',44,1.1],['arbreF',5,1],['renard',2,.8],['cerf',1,.8],['feu',1,.7],['champi',4,.6],['souche',4,.9],['touffe',10,.8]]},
- {f:[['riv',52.5],['fal',56.5,46]],o:[['cabane',1,.95],['sapin',36,1.1],['rocherM',9,1],['cerf',2,.8],['renard',1,.8],['souche',5,.9],['champi',2,.6],['touffe',10,.8]]},
+ {f:[['fal',30.58,62],['riv',35.5]],o:[['cabane',1,1],['sapin',34,1.05],['arbreF',10,1],['cerf',2,.8],['champi',3,.6],['souche',4,.9],['rocherM',4,.9],['touffeF',12,.8]]},
+ {f:[['fal',44.5,40]],o:[['lac',1,1],['cabane',1,1],['sapin',44,1.1],['arbreF',5,1],['renard',2,.8],['cerf',1,.8],['feu',1,.7],['champi',4,.6],['souche',4,.9],['touffeF',10,.8]]},
+ {f:[['riv',52.5],['fal',56.5,46]],o:[['cabane',1,.95],['sapin',36,1.1],['rocherM',9,1],['cerf',2,.8],['renard',1,.8],['souche',5,.9],['champi',2,.6],['touffeF',10,.8]]},
  {f:[['fal',60.58,70],['riv',66.5]],o:[['piton',4,1.3],['abri',1,.95],['sapinJ',12,.9],['rocher',12,1],['bouquetin',3,.8],['cairn',2,.8],['fleurs',5,.75],['touffe',18,.8]],v:1},
  {f:[['fal',73.5,50],['fal',77.5,42]],o:[['lacA',1,1],['piton',8,1.4],['rocher',18,1],['bouquetin',3,.8],['cairn',3,.8],['fleurs',3,.7],['touffe',12,.8]],v:2},
  {f:[['riv',82.5],['fal',86.5,56]],o:[['pitonP',9,1.4],['abri',1,.95],['congere',14,1.1],['rocher',14,1],['bouquetin',2,.8],['cairn',2,.8],['fanions',1,.7]],v:2},
  {f:[['fal',90.58,74],['cre',95.5]],o:[['chaletN',1,.95],['igloo',1,.8],['pitonN',4,1.3],['sapinN',20,1],['bonhomme',1,.8],['rocherN',9,1]],v:1},
  {f:[['cre',102.5],['fal',106.5,60]],o:[['lacG',1,1],['pitonN',8,1.5],['igloo',1,.8],['cristaux',3,.7],['sapinN',4,.9],['rocherN',12,1]],v:2},
  {f:[['cre',111.5]],o:[['pitonN',6,1.4],['cristaux',3,.7],['rocherN',12,.9],['fanions',1,.7]]}];
-const TAILLE={lac:[54,42],lacA:[54,42],lacG:[54,42],champ:[42,40],lavande:[42,40],pre:[42,40],ferme:[31,42],chaletN:[27,42],abri:[27,42],maison:[24,42],maisonB:[24,42],cabane:[24,42],eglise:[30,78],moulin:[22,66],arbre:[15,32],arbreF:[15,32],sapin:[15,50],sapinJ:[15,50],sapinN:[15,50],piton:[35,62],pitonP:[35,62],pitonN:[35,62],rocher:[17,21],rocherM:[17,21],rocherN:[17,21],congere:[31,22],igloo:[29,28],cerf:[20,54],fleurs:[18,20],touffe:[9,11],souche:[10,14],vache:[24,32],mouton:[14,18],foin:[15,18],barriere:[22,14],fanions:[36,50],cristaux:[24,62],bonhomme:[20,46],bouquetin:[20,50],renard:[26,26],feu:[12,28],champi:[19,32],cairn:[14,34]},PLAT={test:n=>TAILLE[n][2]||/^(lac|champ|lavande|pre$|congere|touffe|fleurs)/.test(n)};
+const TAILLE={lac:[54,42],lacA:[54,42],lacG:[54,42],champ:[42,40],lavande:[42,40],pre:[42,40],ferme:[31,42],chaletN:[27,42],abri:[27,42],maison:[24,42],maisonB:[24,42],cabane:[24,42],eglise:[30,78],moulin:[22,66],arbre:[15,32],arbreF:[15,32],sapin:[15,50],sapinJ:[15,50],sapinN:[15,50],piton:[35,62],pitonP:[35,62],pitonN:[35,62],rocher:[17,21],rocherM:[17,21],rocherN:[17,21],congere:[31,22],igloo:[29,28],cerf:[20,54],fleurs:[18,20],touffe:[9,11],touffeF:[9,11],souche:[10,14],vache:[24,32],mouton:[14,18],foin:[15,18],barriere:[22,14],fanions:[36,50],cristaux:[24,62],bonhomme:[20,46],bouquetin:[20,50],renard:[26,26],feu:[12,28],champi:[19,32],cairn:[14,34]},PLAT={test:n=>TAILLE[n][2]||/^(lac|champ|lavande|pre$|congere|touffe|fleurs)/.test(n)};
+const ARBRE=/^(sapin|arbre|geant|palmier|bambou)/;
 const hasard=g=>()=>{g=g+0x6d2b79f5|0;let t=Math.imul(g^g>>>15,1|g);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 function tache(x,y,rx,ry,h,f,o=''){const p=[];for(let n=0;n<9;n++){const t=n/9*2*Math.PI,r=.72+h()*.4;p.push([x+Math.cos(t)*rx*r,y+Math.sin(t)*ry*r])}const m=(a,b)=>`${((a[0]+b[0])/2).toFixed(0)},${((a[1]+b[1])/2).toFixed(0)}`;return P('M'+m(p[8],p[0])+p.map((q,n)=>`Q${q[0].toFixed(0)},${q[1].toFixed(0)} ${m(q,p[(n+1)%9])}`).join('')+'Z',f,o)}
 /* une ligne qui traverse la montagne et coupe le chemin au jour j ; elle penche à l'opposé du chemin pour ne le couper qu'une fois */
@@ -115,7 +116,10 @@ const M=[{nom:'La montagne enneigée',court:'Neige',B,Z:ZONES,meteo:['neige',j=>
 const voileSol=()=>'<g class="voile-sol">'+P('M-46,8C-50,-14 -22,-26 0,-26C22,-26 50,-14 46,8C32,-4 -32,-4 -46,8Z','#cf3519')+P('M-29,-1C-32,-14 -24,-21 -17,-24C-12,-14 -13,-6 -15,-2.5ZM29,-1C32,-14 24,-21 17,-24C12,-14 13,-6 15,-2.5Z','#ffc52e')+P('M-6,-3C-8,-14 -5,-22 -3,-26H3C5,-22 8,-14 6,-3Z','#fff')+L('M-44,7L-5,24M-15,-2L-3,24M15,-2L3,24M44,7L5,24','#2a1230',1.1,'opacity=".55"')+'</g>';
 
 /* une zone : altitudes de i*ZH à (i+1)*ZH ; la dernière, plus courte, est le sommet */
-function zone(i,vaste,m=0){
+/* les derniers décors sont gardés en mémoire : revenir en arrière ou préparer le suivant ne coûte rien */
+const MEMO=new Map();
+function zone(i,vaste,m=0){const k=`${i} ${!!vaste} ${m}`;let x=MEMO.get(k);if(!x){x=dessiner(i,vaste,m);MEMO.set(k,x);if(MEMO.size>8)MEMO.delete(MEMO.keys().next().value)}return x}
+function dessiner(i,vaste,m){
   const mo=M[m],B=mo.B,sm=mo.som,ID=`${m}_${i}`;
   const som=i===12,H=som?HS:ZH,b0=i*ZH,Y=a=>b0+H-a,b=B[Math.min(3,Math.floor(i/3))],r=som?3:i%3,av=i&&!r&&!som?B[i/3-1]:null,h=hasard(i*7919+11+m*104729),X0=vaste?-620:-12,X1=vaste?1020:412,z=mo.Z[i]||{f:[],o:[]};let o='',def='';
   const gr=(id,a,c)=>`<linearGradient id="${id}${ID}" gradientUnits="userSpaceOnUse" x1="0" y1="${H}" x2="0" y2="0"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${c}"/></linearGradient>`;
@@ -138,21 +142,25 @@ function zone(i,vaste,m=0){
   /* relief : taches, puis frontière entre deux décors */
   if(!som)for(let n=0;n<(vaste?46:15);n++){const rx=36+h()*62,ry=18+h()*26,x=X0+h()*(X1-X0),y=70+h()*(H-140);if(dedans(x,b0+H-y,rx+20))o+=tache(x,y,rx,ry,h,n%2?b.c:b.d,`opacity="${n%2?.42:.3}"`)}
   const obst=[],feat=z.f.map(([t,j,hm,dx])=>{const l=ligne(j);for(let x=X0;x<=X1;x+=14){const a=l.f(x);if(t==='fal'){for(let q=-6;q<hm*1.25;q+=11)obst.push([x,Y(a-q),4])}else obst.push([x,Y(a),20])}if(dx)for(const u of[-34,0,34])obst.push([l.q.x+dx+u,Y(l.f(l.q.x+dx)-hm)+8,16]);return[t,j,hm,dx]});
-  if(av){const{f}=ligne(i*10+.58),u=[];for(let x=-1000;x<=1400;x+=8)u.push([x,Y(f(x))]);o+=P('M'+pts(u)+`L1400,${H+1}L-1000,${H+1}Z`,av.s[3]);for(let n=0;n<(vaste?9:3);n++)o+=tache(X0+h()*(X1-X0),H-42,40+h()*24,12+h()*6,h,n%2?av.c:av.d,'opacity=".4"')}
+  if(av){const{f}=ligne(i*10+.58),u=[];for(let x=-1000;x<=1400;x+=8)u.push([x,Y(f(x))]);o+=P('M'+pts(u)+`L1400,${H+4}L-1000,${H+4}Z`,av.s[3]);for(let n=0;n<(vaste?9:3);n++)o+=tache(X0+h()*(X1-X0),H-42,40+h()*24,12+h()*6,h,n%2?av.c:av.d,'opacity=".4"')}
   let ponts='';for(const[t,j,hm,dx]of feat){if(t==='fal')o+=falaise(b,Y,j,hm,h,X0-20,X1+20)+(dx?chute(b,Y,j,hm,dx,b.lave):'');else{const v=riviere(b,Y,j,X0-24,X1+24,t==='cre',t==='lav');o+=v.sol;ponts+=v.pont}}
   /* le chemin */
   const j0=som?FIN-.5:i?i*10-.5:0,j1=som?FIN:Math.min(FIN,i*10+10.2),N=Math.round((j1-j0)*30);let c='';
   for(let n=0;n<=N;n++){const q=chemin(j0+(j1-j0)*n/N);c+=`${c?'L':'M'}${q.x.toFixed(1)},${Y(q.a).toFixed(1)}`}
+  if(av){const a=chemin(i*10+.58).a,f=(id,u,v)=>`<linearGradient id="${id}${ID}" gradientUnits="userSpaceOnUse" x1="0" y1="${Y(a-34)}" x2="0" y2="${Y(a+26)}"><stop offset="0" stop-color="${u}"/><stop offset="1" stop-color="${v}"/></linearGradient>`;def+=f('bo',av.bo,b.bo)+f('ch',av.ch,b.ch)}
   const tr=(w,k,x='')=>`<path d="${c}" fill="none" stroke="${k}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${x}/>`;
-  o+=tr(35,'#1c2a30','opacity=".14" transform="translate(3 5)"')+tr(33,b.bo)+tr(26,b.ch);
-  if(av){const n=Math.round(1*30);let k='';for(let m=0;m<=n;m++){const q=chemin(j0+m/30);k+=`${k?'L':'M'}${q.x.toFixed(1)},${Y(q.a).toFixed(1)}`}o+=L(k,av.bo,33)+L(k,av.ch,26)}
-  o+=ponts+`<path d="${c}" fill="none" stroke="${mix(b.bo,'#ffffff',.12)}" stroke-width="4" stroke-linecap="round" stroke-dasharray="9 13" stroke-dashoffset="${(long(j0)%22).toFixed(1)}"/><path class="fait" data-j="${j0}" d="${c}" fill="none" stroke="#2a1230" stroke-opacity=".28" stroke-width="10" stroke-linecap="round" stroke-dasharray="0 99999"/><path class="fait" data-j="${j0}" d="${c}" fill="none" stroke="#ffc52e" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="0 99999"/>`;
+  o+=tr(35,'#1c2a30','opacity=".14" transform="translate(3 5)"')+tr(33,av?`url(#bo${ID})`:b.bo)+tr(26,av?`url(#ch${ID})`:b.ch);
+  o+=ponts+`<path d="${c}" fill="none" stroke="${mix(b.bo,'#ffffff',.12)}" stroke-width="4" stroke-linecap="round" stroke-dasharray="9 13" stroke-dashoffset="${(long(j0)%22).toFixed(1)}"/>`;
+  /* ce qui change quand on avance est dessiné à part : le décor, lui, n'est jamais redessiné */
+  let dessus=`<path class="fait" data-j="${j0}" d="${c}" fill="none" stroke="${mix(b.ch,'#2a1230',.3)}" stroke-width="10" stroke-linecap="round" stroke-dasharray="0 99999"/><path class="fait" data-j="${j0}" d="${c}" fill="none" stroke="#ffc52e" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="0 99999"/>`;
   /* ce qu'on pose, sans toucher le chemin, les étapes ni le relief */
   const jour=[];for(let j=i*10;j<=i*10+9&&j<=FIN;j++)jour.push(j);
   for(let j=Math.max(0,i*10-1);j<=Math.min(FIN,i*10+11);j+=.06){const q=chemin(j);obst.push([q.x,Y(q.a),19])}
   for(const j of jour){const q=chemin(j),y=Y(q.a);for(const u of[-26,0,26])obst.push([q.x+u,y+27,11]);if(j&&j%10===0)for(const u of[-66,-46,46,66])obst.push([q.x+u,y-14,15])}
-  const pose=[],essai=(n,s,xa,xb)=>{s*=/^(piton|lac|champ|lavande|pre$)/.test(n)?1:1.18;const[rr,hh]=TAILLE[n],R=rr*s,T=hh*s;for(let k=0;k<60;k++){const x=xa+h()*(xb-xa),y=T+6+h()*(H-T-14);
-      if(!dedans(x,b0+H-y,R+16)||obst.some(([u,v,m])=>u>x-R-m&&u<x+R+m&&v>y-T-m&&v<y+4+m)||pose.some(p=>Math.abs(p.x-x)<(p.R+R)*(/^(sapin|arbre)/.test(n)&&/^(sapin|arbre)/.test(p.n)?.62:.9)&&(PLAT.test(n)||PLAT.test(p.n)?y-T<p.y+3&&y+3>p.y-p.T:Math.abs(p.y-y)<Math.min(p.T,T)*.42+7)))continue;
+  const TR=48,tr_=new Map();for(const q of obst){const k=Math.floor(q[1]/TR);tr_.has(k)?tr_.get(k).push(q):tr_.set(k,[q])}
+  const gene=(x,y,R,T)=>{for(let k=Math.floor((y-T-20)/TR);k<=Math.floor((y+24)/TR);k++)for(const[u,v,m]of tr_.get(k)||[])if(u>x-R-m&&u<x+R+m&&v>y-T-m&&v<y+4+m)return true;return false};
+  const pose=[],essai=(n,s,xa,xb)=>{s*=/^(piton|lac|champ|lavande|pre$)/.test(n)?1:1.18;const[rr,hh]=TAILLE[n],R=rr*s,T=hh*s;for(let k=0;k<110;k++){const x=xa+h()*(xb-xa),y=T+6+h()*(H-T-14);
+      if(!dedans(x,b0+H-y,R+16)||gene(x,y,R,T)||pose.some(p=>{const u=Math.min(p.x+p.R,x+R)-Math.max(p.x-p.R,x-R),v=Math.min(p.y+5,y+5)-Math.max(p.y-p.T,y-T);if(u<=0||v<=0)return false;const deux=ARBRE.test(n)&&ARBRE.test(p.n);return u*v>(deux?.22:.03)*Math.min(4*p.R*p.T,4*R*T)/2}))continue;
       if(av&&y>Y(chemin(i*10+.5).a)-70&&!/touffe|fleurs|rocher/.test(n))continue;
       pose.push({n,x,y,R,T,s});return}};
   for(const[n,q,s]of z.o)for(let k=0;k<q;k++)essai(n,s*(.92+h()*.16),-6,406);
@@ -164,12 +172,13 @@ function zone(i,vaste,m=0){
   if(som)o+=(sm.decor?sm.decor(Y,SOM):'')+G(chemin(FIN).x-2,Y(SOM+47),.92,voileSol())+G(chemin(FIN).x+50,Y(SOM+14),1.25,E(4,0,9,3,'#16262c','opacity=".25"')+S.drapeau());
   /* les étapes */
   for(const j of jour){const q=chemin(j),y=Y(q.a),k=j%10===0,t=j===FIN?'Sommet':j?(k?'Camp ':'Jour ')+(j+m*FIN):m?'Atterrissage':'Départ',l=k?(!j&&m?98:j+m*FIN>=100?82:74):j+m*FIN>=100?62:54;
-    o+=`<g class="et" data-j="${j}"><circle cx="${q.x}" cy="${y+3}" r="${k?16:13}" fill="#16262c" opacity=".25"/><circle class="o" cx="${q.x}" cy="${y}" r="${k?15:12}" fill="#fff" stroke="#2a1230" stroke-width="3"/><path d="M${q.x-5},${y}l4,4l7,-8" fill="none" stroke="#2a1230" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g><g font-family="Lilita One,Impact,sans-serif"><rect x="${q.x-l/2}" y="${y+18}" width="${l}" height="19" rx="9.5" fill="${k?'#ffc52e':'#2a1230'}" fill-opacity="${k?1:.86}"/><text x="${q.x}" y="${y+32}" font-size="13" text-anchor="middle" fill="${k?'#2a1230':'#fff'}">${t}</text></g>`}
+    dessus+=`<g class="et" data-j="${j}"><circle cx="${q.x}" cy="${y+3}" r="${k?16:13}" fill="#16262c" opacity=".25"/><circle class="o" cx="${q.x}" cy="${y}" r="${k?15:12}" fill="#fff" stroke="#2a1230" stroke-width="3"/><path d="M${q.x-5},${y}l4,4l7,-8" fill="none" stroke="#2a1230" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g><g font-family="Lilita One,Impact,sans-serif"><rect x="${q.x-l/2}" y="${y+18}" width="${l}" height="19" rx="9.5" fill="${k?'#ffc52e':'#2a1230'}" fill-opacity="${k?1:.86}"/><text x="${q.x}" y="${y+32}" font-size="13" text-anchor="middle" fill="${k?'#2a1230':'#fff'}">${t}</text></g>`}
   /* au-dessus : nuages et aigles */
   for(let n=0;n<(z.v||0);n++){const d=(n+i)%2,y=H*(.24+.46*n)+h()*90;o+=brume(d?382:18,y,.95,.93,1,sm.v)+(vaste?brume(d?-260:660,y+200,1.5,.93,1,sm.v)+brume(d?840:-460,y-60,1.3,.93,1,sm.v):'')}
   if(z.a||!m&&i>5&&i<9){const y=H*.52+h()*120,x=i%2?70:330;o+=G(x+24,y+52,.8,`<g opacity=".16">${P('M0,0C-8,-12 -22,-15 -34,-8C-26,-9 -22,-6 -20,-3C-14,-5 -8,-1 -4,5L0,12L4,5C8,-1 14,-5 20,-3C22,-6 26,-9 34,-8C22,-15 8,-12 0,0Z','#16262c')}</g>`)+G(x,y,.9,S.aigle())}
   if(i===11)o+=brume(-6,H*.1,1.2,.95,0,sm.v)+brume(404,H*.2,1.3,.95,0,sm.v)+brume(392,H*.04,1,.95,0,sm.v);
-  return`<svg viewBox="0 0 400 ${H}" aria-hidden="true"><defs>${def}</defs>${o}</svg>`;
+  const svg=(c,x)=>`<svg class="${c}" viewBox="0 0 400 ${H}" preserveAspectRatio="none" aria-hidden="true">${x}</svg>`;
+  return svg('fond',`<defs>${def}</defs>${o}`)+svg('trace',dessus);
 }
 const marcheur=`<svg id="hiker" viewBox="-50 -75 100 90" aria-hidden="true"><g><g class="b">
       <ellipse cx="0" cy="1" rx="11" ry="2.6" fill="#000" opacity=".28"/>
@@ -179,5 +188,7 @@ const marcheur=`<svg id="hiker" viewBox="-50 -75 100 90" aria-hidden="true"><g><
       <path d="M3,-26L12,-20" stroke="#f0482d" stroke-width="4.4" stroke-linecap="round"/><path d="M13,-28L16,0" stroke="#ffe9c9" stroke-width="2" stroke-linecap="round"/>
       <circle cx="1.5" cy="-38" r="6.6" fill="#f4bf95"/><path d="M-5.6,-39C-6,-48 8,-48 8.4,-39Z" fill="#ffc52e"/><circle cx="1.4" cy="-47" r="2.4" fill="#fff"/><circle cx="5" cy="-37" r="1" fill="#2a1230"/>
     </g></g></svg>`;
-return{zone,chemin,long,PAS,ZH,HT,FIN,NZ:13,haut:i=>i===12?HS:ZH,marcheur,nom:(j,m=0)=>M[m].B[Math.min(3,Math.floor(j/30))].n,dessin:sp,M,outils:{P,C,L,G,E,S,V,TAILLE,mix}};
+/* place un décor pile sur les pixels de l'écran : sinon un trait fin apparaît entre deux décors. k : taille d'une unité */
+const caler=(i,k)=>{const d=globalThis.devicePixelRatio||1,r=v=>Math.round(v*d)/d,bas=r(i*ZH*k);return`bottom:${bas}px;height:${r((i===12?HT:(i+1)*ZH)*k)-bas}px`},hauteur=k=>{const d=globalThis.devicePixelRatio||1;return Math.round(HT*k*d)/d};
+return{zone,caler,hauteur,chemin,long,PAS,ZH,HT,FIN,NZ:13,haut:i=>i===12?HS:ZH,marcheur,nom:(j,m=0)=>M[m].B[Math.min(3,Math.floor(j/30))].n,dessin:sp,M,outils:{P,C,L,G,E,S,V,TAILLE,mix}};
 })();

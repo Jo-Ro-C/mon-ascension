@@ -1,5 +1,5 @@
 /* La météo au-dessus de la route : neige, pluie, sable ou braises. regler(type, force de 0 à 1) */
-window.vMeteo='3.3';
+window.vMeteo='3.4';
 const Meteo=toile=>{
   const ctx=toile.getContext('2d'),g=[];let type='',force=0,anim=0,tps=0;
   const R=Math.random,NB={neige:[170,2100],pluie:[190,1700],sable:[120,2900],braises:[110,3000]};
@@ -17,7 +17,7 @@ const Meteo=toile=>{
     sable:(p,d,t)=>{p.x+=(210+p.r*90)*d;p.y+=Math.sin(t/500+p.f)*22*d},
     braises:(p,d,t)=>{p.y-=(24+p.r*15)*d;p.x+=Math.sin(t/600+p.f)*24*d}};
   function pas(t){
-    const w=toile.clientWidth,h=toile.clientHeight,r=Math.min(2,devicePixelRatio||1),d=Math.min(.05,tps?(t-tps)/1000:0);tps=t;
+    const w=toile.clientWidth,h=toile.clientHeight,r=Math.min(1.5,devicePixelRatio||1),d=Math.min(.05,tps?(t-tps)/1000:0);tps=t;
     if(toile.width!==Math.round(w*r)||toile.height!==Math.round(h*r)){toile.width=Math.round(w*r);toile.height=Math.round(h*r)}
     ctx.setTransform(r,0,0,r,0,0);ctx.clearRect(0,0,w,h);
     const n=type?Math.round(force*Math.min(NB[type][0],w*h/NB[type][1])):0;
