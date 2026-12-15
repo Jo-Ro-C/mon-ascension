@@ -1,6 +1,6 @@
 @font-face{font-family:"Lilita One";src:url(fonts/lilita-one.woff2) format("woff2");font-display:swap}
 @font-face{font-family:Figtree;src:url(fonts/figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
-:root{--version:"4.4";color-scheme:light dark;--bg:light-dark(#ffffff,#1c0d22);--soft:light-dark(#fff1e6,#2c1735);--line:light-dark(#ecd9d4,#4a2d54);--ink:light-dark(#2a1230,#fdf0ee);--mute:light-dark(#6d5170,#c9aecb);--hot:light-dark(#cf3519,#ff8466);--btn:#cf3519;--sun:#ffc52e;--dark:#2a1230;--disp:"Lilita One","Arial Rounded MT Bold",Impact,sans-serif}
+:root{--version:"4.5";color-scheme:light dark;--bg:light-dark(#ffffff,#1c0d22);--soft:light-dark(#fff1e6,#2c1735);--line:light-dark(#ecd9d4,#4a2d54);--ink:light-dark(#2a1230,#fdf0ee);--mute:light-dark(#6d5170,#c9aecb);--hot:light-dark(#cf3519,#ff8466);--btn:#cf3519;--sun:#ffc52e;--dark:#2a1230;--disp:"Lilita One","Arial Rounded MT Bold",Impact,sans-serif}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
@@ -108,7 +108,7 @@ nav button{position:relative;padding:5px 2px 4px;font-size:13.5px;line-height:1.
 .eu{margin-top:auto;padding-top:5px;font-weight:800;font-size:14px;color:light-dark(#15795a,#7fe0b4)}.jg{width:80%;height:8px;border-radius:5px;background:light-dark(#efd3c6,#54355f);margin-top:auto;overflow:hidden}.jg i{display:block;height:100%;background:var(--hot)}
 
 /* l'envol */
-.en-vol #scr{overflow:hidden}.en-vol #hiker,.en-vol .voile-sol{visibility:hidden}.en-vol.pose #hiker{visibility:visible}#lvl{transition:opacity .3s}.en-vol #lvl,.max #bourse,.max #camp{opacity:0;pointer-events:none}
+.en-vol #scr{overflow:hidden}.en-vol #hiker,.en-vol .voile-sol{visibility:hidden}.en-vol.pose #hiker{visibility:visible}#lvl{transition:opacity .3s}.en-vol #lvl,.max #bourse,.max #camp,.max #son{opacity:0;pointer-events:none}
 .vol,.v-ciel,.v-scene,.v-voileblanc{position:absolute;inset:0}.vol{z-index:3;overflow:hidden}.v-scene{display:block;pointer-events:none}.v-ciel,.v-voileblanc{opacity:0}
 .v-titre{position:absolute;left:50%;top:calc(9% + env(safe-area-inset-top,0px));transform:translate(-50%);opacity:0;width:max-content;max-width:calc(100% - 28px);padding:12px 26px 16px;border-radius:20px;background:var(--dark);color:#fff;text-align:center;font-weight:700;pointer-events:none}.v-titre span{display:block}.v-titre strong{display:block;font:400 clamp(34px,9vw,54px)/1.05 var(--disp);color:var(--sun)}
 .v-passer{position:absolute;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));min-height:44px;padding:0 16px;border-radius:14px;background:#fff;color:var(--dark);font-weight:800}
@@ -201,3 +201,27 @@ dialog{border:1px solid light-dark(transparent,#5b3a63)}
 #tuB{position:absolute;left:12px;top:12px;width:min(340px,calc(100% - 24px));padding:16px 18px 14px;border-radius:20px;background:var(--bg);color:var(--ink);box-shadow:0 12px 40px #0008;transition:left .35s,top .35s}
 #tuN{display:flex;gap:5px}#tuN i{width:8px;height:8px;border-radius:4px;background:var(--line);transition:width .3s}#tuN i.on{width:22px;background:var(--hot)}
 #tuT{font-size:25px;margin:10px 0 6px;outline:0}#tuP{line-height:1.45}#tuB .row{margin-top:14px}#tuB .row .go{flex:2}#tuB .nu{flex:1}
+
+/* l'ambiance sonore */
+#son{position:absolute;z-index:2;right:max(12px,env(safe-area-inset-right,0px));top:calc(68px + env(safe-area-inset-top,0px));width:44px;height:44px;border-radius:14px;background:var(--dark);color:#fff;display:grid;place-items:center}#son svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}#son svg path:first-child{fill:currentColor}#son[aria-pressed=true]{background:var(--sun);color:var(--dark)}
+@media(min-width:900px){#son{right:24px;top:78px}}
+
+/* pourquoi j'ai raté, le carnet, l'arrivée prévue */
+.carte .opt{margin-top:12px}.carte .opt button{background:#5b3a63;color:#fff;min-height:46px}.carte .nu{color:#fff;font-weight:700;text-decoration:underline;text-underline-offset:3px;padding:0;margin-top:6px}
+#pv{margin:0 0 18px;padding:14px 16px;border-radius:16px;background:var(--soft)}#pv b{display:block;font:400 21px/1.2 var(--disp)}#pv p{margin-top:4px;font-size:15px}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#v-journal .duo{margin:0 0 26px}#v-journal .duo .plein{margin:0}
+#addL .eco{margin:4px 0 0;font-weight:600;font-size:15px}#addL .eco b{font:400 20px/1 var(--disp);color:var(--ink)}
+
+/* le mode vacances */
+#vaL{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}#vaL:empty{display:none}#vaL li{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--soft)}#vaL li div{flex:1}#vaL span{display:block;font-size:14px}#vaL .alt{background:var(--bg)}#vaR{margin:12px 0;font-weight:700}
+#vaX .duo label{display:block;max-width:none}input[type=date]{display:block;width:100%;height:50px;margin-top:6px;border-radius:12px;border:2px solid var(--line);background:var(--bg);padding:0 10px;font-size:17px}#vaI{font-weight:700;min-height:1.5em}
+
+/* le carnet de route */
+#cnI{margin-top:6px}#cnF{display:grid;gap:10px;margin:16px 0 4px;padding:14px;border-radius:18px;background:var(--soft)}#cnQ{overflow-wrap:anywhere}
+#cnX{display:block;width:100%;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:10px 14px;font:inherit;font-size:17px;resize:vertical}
+#cnPh{display:grid;gap:8px}#cnPh:empty{display:none}#cnPh img,#cnL img{display:block;width:100%;max-height:340px;object-fit:cover;border-radius:14px;background:var(--soft)}#cnPh .alt{background:var(--bg)}
+#cnW{margin-top:16px}#cnL{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:20px}#cnL:empty{display:none}#cnL li{display:grid;gap:6px;padding-left:14px;border-left:3px solid var(--sun)}#cnL .cnT{white-space:pre-wrap;overflow-wrap:anywhere}#cnL .nu{justify-self:start;min-height:40px;padding:0;color:var(--hot);text-decoration:underline;text-underline-offset:3px}
+#dCn .row,#dVa .row{position:sticky;bottom:-22px;margin:18px -20px -22px;padding:12px 20px 18px;background:var(--bg);border-top:1px solid var(--line)}
+#addL .eco b{display:inline}.duo .plein{padding:0 8px;line-height:1.2}
+#cnF .alt{background:var(--bg)}
+input[type=date]{padding:0 6px;font-size:16px}#cal .vac small{color:var(--hot);font-weight:700}

@@ -1,5 +1,5 @@
 'use strict';
-window.vApp='4.4';
+window.vApp='4.5';
 {
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const CAT={corps:['Sport','#cf3519','<path d="M3 9v6M6.5 6.5v11M17.5 6.5v11M21 9v6M6.5 12h11"/>'],projet:['Travail','#2462c7','<path d="M4 20h16M6 16V9M11 16V4M16 16v-9"/>'],esprit:['Esprit','#7a3fb8','<path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1c3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14"/>'],vie:['Quotidien','#15795a','<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>'],addict:['Addiction','#b04a12','<path d="M10 14.500l-2.500 2.500a3.500 3.500 0 0 1-5-5l3-3M14 9.500l2.500-2.500a3.500 3.500 0 0 1 5 5l-3 3M8 3.500v2.500M3.500 8h2.500M16 20.500v-2.500M20.500 16h-2.500"/>']};
@@ -10,6 +10,15 @@ const PRE=[['Faire ma séance de sport','corps',40],['Faire 100 pompes','corps',
 /* Une envie passée (« J'ai envie de craquer ») ajoute 1 à count[env-…] ce jour-là. Elle rapporte des pièces, ENV_MAX fois par jour au plus. */
 const ENV_MAX=3,env=q=>'env-'+q.id.slice(4);
 const BONUS={3:30,7:80,14:180,30:450},TENU=20,add_=q=>q.cat==='addict';
+/* Une addiction peut avoir un coût par jour, en euros (cout) : chaque jour tenu l'économise. */
+const euros=n=>n.toLocaleString('fr-FR',{style:'currency',currency:'EUR',minimumFractionDigits:n<100&&n%1?2:0,maximumFractionDigits:n<100?2:0});
+const OFFRIR=[[20,'un ciné'],[50,'un bon resto'],[120,'une paire de baskets'],[300,'un week-end'],[700,'un vélo'],[1500,'une semaine de vacances'],[4000,'un beau voyage']],offrir=n=>OFFRIR.filter(([s])=>n>=s).at(-1)?.[1];
+/* Le mode vacances : cfg.vac = [{from, to}], dates comprises. Ces jours-là, on ne redescend jamais, mais on peut monter.
+   VAC_MAX jours par année civile, posés au plus tôt pour le lendemain. */
+const VAC_MAX=15;
+/* Pourquoi une journée a été ratée : days[jour].w vaut un de ces codes, ou « x » si la question a été passée. */
+const POURQUOI=[['fatigue','La fatigue'],['oubli',"J'ai oublié"],['trop',"Trop d'objectifs"],['imprevu','Un imprévu'],['envie','Pas envie']],WHY=new Set(['x',...POURQUOI.map(x=>x[0])]);
+const CONSEIL={fatigue:"Les soirs de fatigue, commence par ton plus petit objectif : c'est souvent assez pour lancer le reste. Tu peux aussi placer tes jours de repos sur tes jours les plus chargés.",oubli:"Choisis un moment fixe pour ouvrir le jeu, par exemple juste après le dîner, et coche au fur et à mesure.",trop:"Ton programme est peut-être trop chargé. Allège l'objectif que tu rates le plus, ou retire-le.",imprevu:"Ça arrive. Garde un joker pour ces jours-là, et pose des vacances quand tu sais à l'avance que tu seras absent.",envie:"Rappelle-toi pourquoi tu as commencé, et ne vise que cinq minutes : le plus dur, c'est de démarrer."};
 /* Le chrono : un objectif à cocher peut avoir une durée, en minutes, dans temps (0 : pas de chrono).
    Sans temps enregistré, la durée est devinée dans le nom (« Lire 30 minutes », « Travailler 1 h »), sauf une heure de la journée (« avant 23 h », « 7 h ») : au-delà de 4 h, ce n'est plus une durée. */
 const devine=n=>{n=String(n||'');if(/(?:^|\s)(avant|après|apres|vers|jusqu'à|à|a|dès|depuis)\s+\d{1,2}\s*h/i.test(n))return null;
@@ -26,21 +35,30 @@ let today=iso(new Date()),view='jour',cur=today,month=today.slice(0,7),cfg=null,
 
 /* ---- moteur ---- */
 const active=(q,d)=>q.from<=d&&(!q.end||d<q.end),sch=(q,d)=>pick(q.sched,d);
+const vacance=d=>cfg?.vac?.find(v=>v.from<=d&&d<=v.to);
 const planned=(q,d)=>!add_(q)&&active(q,d)&&d>=(q.plan||q.from)&&!sch(q,d).once&&sch(q,d).days.includes(wd(d));
 function compute(){ /* pos : jour atteint sur la route. Une journée validée fait monter d'une étape, une journée ratée ramène au dernier camp */
   let xp=0,run=0,rec=0,valid=0,pos=0,haut=0,av=0,envies=0,envP=0;const log={},par={},A=quests.filter(add_),T=Object.fromEntries(A.map(q=>[q.id,{s:0,rec:0,xp:0,jours:0,bonus:0,releve:0,chute:false}]));
   for(let d=cfg.start,n=0;d<=today&&n<9000;d=add(d,1),n++){
     const D=days[d]||{},dn=Object.values(D.done||{}),r=pick(cfg.rules,d),gain=dn.reduce((a,e)=>a+e.xp,0);
-    const need=Math.min(r.min,quests.filter(q=>planned(q,d)).length),miss=Math.max(0,need-dn.length),rest=r.rest.includes(wd(d)),free=rest||!!D.off||d===cfg.start;
+    const need=Math.min(r.min,quests.filter(q=>planned(q,d)).length),miss=Math.max(0,need-dn.length),rest=r.rest.includes(wd(d)),vac=!!vacance(d),free=rest||vac||!!D.off||d===cfg.start;
     let bon=0;for(const q of A){if(!active(q,d))continue;const e=T[q.id];if(D.count?.[q.id]){e.s=0;e.chute=true}else if(d<today){e.s++;e.jours++;e.rec=Math.max(e.rec,e.s);if(e.chute&&e.s===7){e.releve++;e.chute=false}if(e.s%q.goal===0)e.bonus++;const x=q.xp+(e.s%q.goal?0:BONUS[q.goal]);e.xp+=x;bon+=x}}
     let en=0;for(const i in D.count||{})if(i.startsWith('env-'))en+=D.count[i];envies+=en;envP+=Math.min(en,ENV_MAX);
     xp+=gain+bon;av=pos;const camp=pos-pos%10;
     if(!miss&&dn.length){pos++;run++;valid++;rec=Math.max(rec,run);haut=Math.max(haut,pos);par[pos]=d}
     else if(d<today&&miss&&!free){pos=camp;run=0}
-    log[d]={gain,bon,need,n:dn.length,miss,rest,off:!!D.off,free,r,av,pos,camp,st:miss?(d===today||free?'free':'miss'):dn.length?'ok':'free'};
+    log[d]={gain,bon,need,n:dn.length,miss,rest,vac,off:!!D.off,free,r,av,pos,camp,st:miss?(d===today||free?'free':'miss'):dn.length?'ok':'free'};
   }
   const l=lev(xp),g=log[today],but=g.pos>g.av||!g.need?g.pos:g.av+Math.min(1,g.n/g.need);
   return{xp,l,base:tot(l),size:100+25*l,run,rec,valid,pos,haut,par,but,log,tenir:T,envies,envP,f:(xp-tot(l))/(100+25*l)};
+}
+const quand=(d,w)=>fmt(d,{...(w?{weekday:'long'}:{}),day:'numeric',month:'long',...(d.slice(0,4)!==today.slice(0,4)?{year:'numeric'}:{})});
+/* quand arrivera-t-on au prochain sommet ? Au rythme réel (montées moins descentes) des 28 derniers jours, ou depuis le début s'il y en a moins.
+   Renvoie null avant 7 jours de jeu, {lent} si on n'avance presque pas, sinon {d : date, W : jours observés}. */
+function arrivee(){
+  const W=Math.min(28,Math.round((dt(today)-dt(cfg.start))/864e5)),fin=(Math.floor(R.pos/FIN)+1)*FIN;if(W<7||fin>M.length*FIN)return null;
+  const v=(R.log[add(today,-1)].pos-(R.log[add(today,-W-1)]?.pos??0))/W,n=Math.ceil((fin-R.pos)/v)-(R.log[today].st==='ok'?0:1);
+  return v<.1||n>730?{lent:true,W}:{d:add(today,Math.max(0,n)),W};
 }
 const camp=n=>!n?'au départ':n%Route.FIN?`au camp ${n}`:R.haut>n&&n<Route.M.length*Route.FIN?"au point d'atterrissage":'au sommet';
 
@@ -51,7 +69,7 @@ const KEY='ascension.v1';
 const note=t=>{$('note').hidden=!t;$('note').textContent=t||''};
 const ok=()=>true;
 const tri=o=>Array.isArray(o)?o.map(tri):o&&typeof o==='object'?Object.fromEntries(Object.keys(o).sort().map(k=>[k,tri(o[k])])):o,canon=o=>JSON.stringify(tri(o));
-const etat=()=>({v:1,cfg,quests,days}),sans=({t,...o})=>canon(o),casse=(D,i)=>i==='*'?String(!!D?.off):canon([D?.done?.[i]||null,D?.count?.[i]||0]);
+const etat=()=>({v:1,cfg,quests,days}),sans=({t,...o})=>canon(o),casse=(D,i)=>i==='*'?String(!!D?.off):i==='?'?String(D?.w||''):canon([D?.done?.[i]||null,D?.count?.[i]||0]);
 let ref={c:null,q:{},d:{},gen:0},haut=0;
 /* raz : la partie vient d'être remise à zéro sur ce compte et attend sa configuration */
 const joue=()=>!!cfg&&!cfg.raz&&!picking;
@@ -64,8 +82,8 @@ function dater(){
   const t=Math.max(Date.now(),haut+1);if(sans(cfg)!==ref.c)cfg={...cfg,t};quests=quests.map(q=>sans(q)===ref.q[q.id]?q:{...q,t});
   for(const d of new Set([...Object.keys(ref.d),...Object.keys(days)])){
     const A=ref.d[d]||{},B=days[d]||{},k={...A.k};for(const i in B.k||{})k[i]=Math.max(k[i]||0,B.k[i]);
-    for(const i of new Set(['*',...Object.keys({...A.done,...A.count,...B.done,...B.count})]))if(casse(A,i)!==casse(B,i))k[i]=t;
-    days[d]={done:B.done||{},count:B.count||{},...(B.off?{off:true}:{}),k};
+    for(const i of new Set(['*','?',...Object.keys({...A.done,...A.count,...B.done,...B.count})]))if(casse(A,i)!==casse(B,i))k[i]=t;
+    days[d]={done:B.done||{},count:B.count||{},...(B.off?{off:true}:{}),...(B.w?{w:B.w}:{}),k};
   }
 }
 function ecrire(){
@@ -77,9 +95,9 @@ function save(){dater();ecrire();planifier()}
 const neuf=(x,y)=>!x?y:!y?x:(x.t||0)!==(y.t||0)?((x.t||0)>(y.t||0)?x:y):canon(x)>canon(y)?x:y;
 function jourFusion(a,b){
   if(!a||!b)return a||b;const o={done:{},count:{},k:{}};
-  for(const i of new Set(['*',...Object.keys({...a.done,...a.count,...a.k,...b.done,...b.count,...b.k})])){
+  for(const i of new Set(['*','?',...Object.keys({...a.done,...a.count,...a.k,...b.done,...b.count,...b.k})])){
     const ta=a.k?.[i]||0,tb=b.k?.[i]||0,S=ta!==tb?(ta>tb?a:b):casse(a,i)>=casse(b,i)?a:b;
-    if(i==='*'){if(S.off)o.off=true}else{if(S.done?.[i])o.done[i]=S.done[i];if(S.count?.[i])o.count[i]=S.count[i]}
+    if(i==='*'){if(S.off)o.off=true}else if(i==='?'){if(S.w)o.w=S.w}else{if(S.done?.[i])o.done[i]=S.done[i];if(S.count?.[i])o.count[i]=S.count[i]}
     if(ta||tb)o.k[i]=Math.max(ta,tb);
   }
   return o;
@@ -93,19 +111,20 @@ function fusion(a,b){ /* même résultat dans les deux sens ; « gen » augmente
 const union=(x,y)=>{const o={...x};for(const i in y||{})o[i]=Math.max(o[i]||0,y[i]);return Object.keys(o).length?{achats:o}:{}};
 const heure=t=>Number.isSafeInteger(t)&&t>0?{t}:{};
 const isDay=d=>/^\d{4}-\d\d-\d\d$/.test(d)&&iso(dt(d))===d,int=(v,lo,hi,def)=>{v=Math.round(Number(v));return v>=lo&&v<=hi?v:def},txt=(v,n)=>String(v??'').slice(0,n),cat=c=>Object.hasOwn(CAT,c)?c:'vie';
+const vacs=l=>{const v=(Array.isArray(l)?l:[]).filter(x=>x&&isDay(x.from)&&isDay(x.to)&&x.from<=x.to&&dt(x.to)-dt(x.from)<62*864e5).map(x=>({from:x.from,to:x.to})).sort((a,b)=>a.from<b.from?-1:1);return v.length?{vac:v.slice(-60)}:{}};
 function clean(o){ /* relit une sauvegarde en ne gardant que ce qui est valide ; renvoie null si elle est inutilisable */
   if(!o||typeof o!=='object'||!o.cfg||!isDay(o.cfg.start)||!Array.isArray(o.cfg.rules)||!Array.isArray(o.quests))return null;
   const wk=a=>[...new Set((Array.isArray(a)?a:[]).filter(x=>Number.isInteger(x)&&x>=0&&x<7))].sort(),by=(a,b)=>a.from<b.from?-1:1;
   const rules=o.cfg.rules.filter(x=>x&&isDay(x.from)).map(x=>({from:x.from,min:int(x.min,1,15,2),pen:int(x.pen,0,100,20),rest:wk(x.rest),jok:int(x.jok,0,10,2)})).sort(by);if(!rules.length)return null;
   const quests=o.quests.filter(q=>q&&q.id&&isDay(q.from)&&Array.isArray(q.sched)&&q.name).map(q=>{
     const sched=q.sched.filter(x=>x&&isDay(x.from)).map(x=>({from:x.from,days:wk(x.days),...(x.once?{once:true}:{})})).sort(by),goal=int(q.goal,1,100000,0);
-    return{id:txt(q.id,40),name:txt(q.name,80),cat:String(q.id).startsWith('add-')?'addict':cat(q.cat)==='addict'?'vie':cat(q.cat),xp:int(q.xp,1,1000,20),...(String(q.id).startsWith('add-')?{goal:BONUS[goal]?goal:7,unit:'jours',step:1}:goal?{goal,unit:txt(q.unit,20),step:int(q.step,1,100000,1)}:{}),...(!String(q.id).startsWith('add-')&&!goal&&q.temps!==undefined&&Number.isFinite(+q.temps)?{temps:int(q.temps,0,600,0)}:{}),from:q.from,plan:isDay(q.plan)?q.plan:q.from,...(isDay(q.end)?{end:q.end}:{}),sched:sched.length?sched:[{from:q.from,days:ALL}],ts:Number(q.ts)||0,...heure(q.t)}});
+    return{id:txt(q.id,40),name:txt(q.name,80),cat:String(q.id).startsWith('add-')?'addict':cat(q.cat)==='addict'?'vie':cat(q.cat),xp:int(q.xp,1,1000,20),...(String(q.id).startsWith('add-')?{goal:BONUS[goal]?goal:7,unit:'jours',step:1}:goal?{goal,unit:txt(q.unit,20),step:int(q.step,1,100000,1)}:{}),...(String(q.id).startsWith('add-')&&+q.cout>0&&+q.cout<=1000?{cout:Math.round(q.cout*100)/100}:{}),...(!String(q.id).startsWith('add-')&&!goal&&q.temps!==undefined&&Number.isFinite(+q.temps)?{temps:int(q.temps,0,600,0)}:{}),from:q.from,plan:isDay(q.plan)?q.plan:q.from,...(isDay(q.end)?{end:q.end}:{}),sched:sched.length?sched:[{from:q.from,days:ALL}],ts:Number(q.ts)||0,...heure(q.t)}});
   const days={};for(const[d,D]of Object.entries(o.days||{})){if(!isDay(d)||!D)continue;const done={},count={};
     for(const[i,e]of Object.entries(D.done||{}))if(e)done[i]={xp:int(e.xp,0,1000,0),n:txt(e.n,80),c:cat(e.c)};
     for(const[i,n]of Object.entries(D.count||{}))if(Number(n)>0)count[i]=int(n,1,1e6,1);
     const k={};for(const[i,t]of Object.entries(D.k||{}))if(heure(t).t)k[i]=t;
-    days[d]={done,count,...(D.off?{off:true}:{}),k}}
-  return{cfg:{start:o.cfg.start>today?today:o.cfg.start,rules,gid:txt(o.cfg.gid,40),gen:int(o.cfg.gen,0,1e9,0),...(o.cfg.raz?{raz:true}:{}),...(o.cfg.look?{look:Grimpeur.lire(o.cfg.look)}:{}),...union(Object.fromEntries(Object.entries(o.cfg.achats||{}).filter(([i,p])=>/^[a-z]\d{1,3}$/.test(i)&&int(p,0,1e5,-1)>=0).map(([i,p])=>[i,int(p,0,1e5,0)]))),...heure(o.cfg.t)},quests,days};
+    days[d]={done,count,...(D.off?{off:true}:{}),...(WHY.has(D.w)?{w:D.w}:{}),k}}
+  return{cfg:{start:o.cfg.start>today?today:o.cfg.start,rules,gid:txt(o.cfg.gid,40),gen:int(o.cfg.gen,0,1e9,0),...(o.cfg.raz?{raz:true}:{}),...(o.cfg.look?{look:Grimpeur.lire(o.cfg.look)}:{}),...vacs(o.cfg.vac),...union(Object.fromEntries(Object.entries(o.cfg.achats||{}).filter(([i,p])=>/^[a-z]\d{1,3}$/.test(i)&&int(p,0,1e5,-1)>=0).map(([i,p])=>[i,int(p,0,1e5,0)]))),...heure(o.cfg.t)},quests,days};
 }
 const use=o=>{cfg=o.cfg;quests=o.quests;days=o.days;repere()};
 function boot(){
@@ -164,7 +183,7 @@ function scene(){
     else senvoler();
     vuL=l;vuP=p;
   }
-  $('lvlN').textContent=l;$('zone').textContent=pos>=FIN||j>=FIN?'Sommet':Route.nom(Math.floor(j),m);$('dep').hidden=!cfg||vol;$('bourse').hidden=$('camp').hidden=!cfg||vol;
+  $('lvlN').textContent=l;$('zone').textContent=pos>=FIN||j>=FIN?'Sommet':Route.nom(Math.floor(j),m);$('dep').hidden=!cfg||vol;$('bourse').hidden=$('camp').hidden=$('son').hidden=!cfg||vol;ambiance();
   $('xpL').textContent=cfg?`${nf(R.xp-R.base)} / ${nf(R.size)} XP`:'0 / 100 XP';$('xpR').textContent=`Niveau ${l+1} dans ${nf(cfg?R.base+R.size-R.xp:100)} XP`;$('xpB').style.width=f*100+'%';
 }
 function deplier(on){$('hero').classList.toggle('max',on);document.querySelector('main').inert=on;$('dep').textContent=on?'Replier':'Toute la route';document.body.style.overflow=on?'hidden':'';effacerZones();place(pos);cadrer();voir()}
@@ -185,8 +204,8 @@ function draw(){
   $('start').hidden=!pk;if(pk)config();$('nav').hidden=pk;for(const v of['jour','journal','succes','boutique','regles'])$('v-'+v).hidden=pk||v!==view;
   document.querySelectorAll('#nav button').forEach(b=>b.dataset.v===view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   if(joue()&&cfg.rules.at(-1).rest.length>REPOS)return setRule({rest:cfg.rules.at(-1).rest.slice(0,REPOS)});
-  steps();drawRest();offer();abri();$('bil').hidden=pk||view!=='jour'||!aLire();$('deja').hidden=!!cfg||!!moi;if(pk)return;
-  if(view==='jour')drawDay();if(view==='journal')drawLog();if(view==='succes')drawSuc();if(view==='boutique')drawBou();if($('dCa').open)drawCamp();$('boN').textContent=nf(solde());$('bourse').setAttribute('aria-label',`${pl(solde(),'pièce')}, ouvrir la boutique`);if(view==='regles'){$('rMin').textContent=rule().min;$('rJok').textContent=rule().jok}pastille();
+  steps();drawRest();offer();abri();$('bil').hidden=pk||view!=='jour'||!aLire();$('deja').hidden=!!cfg||!!moi;drawWhy();drawCarn();if(pk)return;
+  if(view==='jour')drawDay();if(view==='journal')drawLog();if(view==='succes')drawSuc();if(view==='boutique')drawBou();if($('dCa').open)drawCamp();$('boN').textContent=nf(solde());$('bourse').setAttribute('aria-label',`${pl(solde(),'pièce')}, ouvrir la boutique`);if(view==='regles'){$('rMin').textContent=rule().min;$('rJok').textContent=rule().jok;drawVac()}pastille();
 }
 function drawDay(){
   if(cur>today)cur=today;if(cur<cfg.start)cur=cfg.start;
@@ -196,10 +215,10 @@ function drawDay(){
   const pass=!g.miss&&(g.need>0||g.n>0);$('gate').className=pass?'ok':'';
   $('pips').innerHTML=Array.from({length:Math.max(g.need,1)},(_,i)=>`<i class="${i<g.n?'on':''}"></i>`).join('');
   let t,s;
-  if(pass){const so=isT&&g.pos%FIN===0&&g.pos;const pi=` et +${Boutique.GAINS.jour} pièces`;t=so?'Sommet atteint !':isT?`Jour ${g.pos} atteint`:'Journée validée';s=`${pl(g.n,'objectif')} ${g.n>1?'faits':'fait'}, +${g.gain} XP${g.st==='ok'?pi:''}.${isT?" Les objectifs en plus rapportent toujours de l'XP.":''}`;if(so&&so<M.length*FIN)s=`${pl(g.n,'objectif')} ${g.n>1?'faits':'fait'}, +${g.gain} XP${pi}. Ton parapente est prêt : valide ta prochaine journée pour t'envoler.`}
+  if(pass){const so=isT&&g.pos%FIN===0&&g.pos;const pi=` et +${Boutique.GAINS.jour} pièces`;t=so?'Sommet atteint !':isT?`Jour ${g.pos} atteint`:'Journée validée';s=`${pl(g.n,'objectif')} ${g.n>1?'faits':'fait'}, +${g.gain} XP${g.st==='ok'?pi:''}.${isT?" Les objectifs en plus rapportent toujours de l'XP.":''}`;if(so&&so<M.length*FIN)s=`${pl(g.n,'objectif')} ${g.n>1?'faits':'fait'}, +${g.gain} XP${pi}. Ton parapente est prêt : valide ta prochaine journée pour t'envoler.`;else if(isT&&g.st==='ok'){const p=arrivee();if(p?.d)s+=` À ce rythme, tu arrives au sommet vers le ${quand(p.d)}.`}}
   else if(!g.need){t='Rien à valider';s='Aucun objectif prévu : tu restes où tu es.'}
-  else if(isT){t=`Encore ${pl(g.miss,'objectif')} pour atteindre le jour\u00a0${g.av+1}`;s=g.off?'Joker posé : tu ne redescendras pas ce soir.':g.rest?"Jour de repos : tu ne redescendras pas si tu t'arrêtes là.":g.free?'Premier jour : rien à perdre ce soir, prends tes marques.':g.av&&g.av%FIN===0&&R.haut===g.av&&g.av<M.length*FIN?"Tu es au sommet et ton parapente est prêt. Valide ta journée pour t'envoler.":g.av>g.camp?`Sinon tu redescends ${camp(g.camp)} à minuit.`:`Tu es ${camp(g.camp)} : tu ne peux pas descendre plus bas.`}
-  else{t=`${g.n} sur ${g.need} ${g.need>1?'objectifs':'objectif'}`;s=g.off?'Joker posé : tu es resté où tu étais.':g.rest?'Jour de repos : tu es resté où tu étais.':g.free?'Premier jour : rien de perdu.':`${g.av>g.pos?`Tu es redescendu ${camp(g.pos)}.`:`Tu es resté ${camp(g.pos)}.`} Coche ce que tu as oublié de valider.`}
+  else if(isT){t=`Encore ${pl(g.miss,'objectif')} pour atteindre le jour\u00a0${g.av+1}`;s=g.off?'Joker posé : tu ne redescendras pas ce soir.':g.vac?`En vacances jusqu'au ${quand(vacance(cur).to,1)} : tu ne redescends pas. Si tu fais tes objectifs, tu montes quand même.`:g.rest?"Jour de repos : tu ne redescendras pas si tu t'arrêtes là.":g.free?'Premier jour : rien à perdre ce soir, prends tes marques.':g.av&&g.av%FIN===0&&R.haut===g.av&&g.av<M.length*FIN?"Tu es au sommet et ton parapente est prêt. Valide ta journée pour t'envoler.":g.av>g.camp?`Sinon tu redescends ${camp(g.camp)} à minuit.`:`Tu es ${camp(g.camp)} : tu ne peux pas descendre plus bas.`}
+  else{t=`${g.n} sur ${g.need} ${g.need>1?'objectifs':'objectif'}`;s=g.off?'Joker posé : tu es resté où tu étais.':g.vac?'En vacances : tu es resté où tu étais.':g.rest?'Jour de repos : tu es resté où tu étais.':g.free?'Premier jour : rien de perdu.':`${g.av>g.pos?`Tu es redescendu ${camp(g.pos)}.`:`Tu es resté ${camp(g.pos)}.`} Coche ce que tu as oublié de valider.`}
   if(isT&&y&&y.st==='miss'&&y.av>y.pos)s+=` Hier : ${y.n} sur ${y.need}, retour ${camp(y.pos)}.`;
   $('gT').textContent=t;$('gS').textContent=s;
   const doneOn={};for(const d in days)for(const q in days[d].done||{})doneOn[q]=d;
@@ -230,7 +249,7 @@ function drawAdd(l){ /* une carte par addiction, avec son compteur à elle */
   $('addL').innerHTML=l.map(q=>{
     const e=R.tenir[q.id],k=!!days[cur]?.count?.[q.id],reste=q.goal-e.s%q.goal,b=`+${BONUS[q.goal]} XP`;
     const p=!isT?(k?'Tu as craqué ce jour-là.':`Journée tenue, +${q.xp} XP.`):k?'Tu as craqué aujourd\'hui. Nouveau départ dès demain.':!e.s?'Journée en cours : elle se valide toute seule à minuit.':reste===q.goal?`Bonus de ${b} gagné ! Le prochain dans ${pl(reste,'jour')}.`:`Encore ${pl(reste,'jour')} avant ton bonus de ${b}.`;
-    return`<li class="${k?'non':''}">${icon('addict')}<div><b>${esc(q.name)}</b>${isT?`<p class="cpt"><strong class="num">${nf(e.s)}</strong> ${e.s>1?'jours tenus':'jour tenu'}${e.rec>e.s?`<span class="mute"> · record ${nf(e.rec)}</span>`:''}</p><span class="m" aria-hidden="true"><i style="width:${k?0:e.s&&reste===q.goal?100:(e.s%q.goal)/q.goal*100}%"></i></span>`:''}<p class="mute">${p}</p>${isT&&!k?`<button class="go" data-n="${q.id}">${enCours()?.id===q.id?'Reprendre ma pause':"J'ai envie de craquer"}</button>`:''}<button class="alt" data-k="${q.id}">${k?(isT?"Annuler, j'ai tenu":"Finalement, j'ai tenu"):isT?"J'ai craqué":"J'ai craqué ce jour-là"}</button></div><button class="more" data-e="${q.id}" aria-label="Modifier ${esc(q.name)}"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></button></li>`}).join('');
+    return`<li class="${k?'non':''}">${icon('addict')}<div><b>${esc(q.name)}</b>${isT?`<p class="cpt"><strong class="num">${nf(e.s)}</strong> ${e.s>1?'jours tenus':'jour tenu'}${e.rec>e.s?`<span class="mute"> · record ${nf(e.rec)}</span>`:''}</p>${q.cout?`<p class="eco"><b class="num">${euros(e.jours*q.cout)}</b> économisés${offrir(e.jours*q.cout)?`, de quoi t'offrir ${offrir(e.jours*q.cout)}`:''}</p>`:''}<span class="m" aria-hidden="true"><i style="width:${k?0:e.s&&reste===q.goal?100:(e.s%q.goal)/q.goal*100}%"></i></span>`:''}<p class="mute">${p}</p>${isT&&!k?`<button class="go" data-n="${q.id}">${enCours()?.id===q.id?'Reprendre ma pause':"J'ai envie de craquer"}</button>`:''}<button class="alt" data-k="${q.id}">${k?(isT?"Annuler, j'ai tenu":"Finalement, j'ai tenu"):isT?"J'ai craqué":"J'ai craqué ce jour-là"}</button></div><button class="more" data-e="${q.id}" aria-label="Modifier ${esc(q.name)}"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></button></li>`}).join('');
   $('addV').hidden=!!l.length;
 }
 let craque=null;
@@ -247,6 +266,7 @@ function tenir(q){
   if(!q||!ok())return;const x=enCours();envQ=q;envT=x?.id===q.id?x.t:Date.now();if(x?.id!==q.id)noterEnv({id:q.id,t:envT});
   $('enD').open=false;$('dEn').className='';$('enC').style.animationDelay=`-${(Date.now()-envT)/1000%10}s`;const e=R.tenir[q.id],r=q.goal-e.s%q.goal;
   $('enP').textContent=e.s?`${q.name} : tu tiens depuis ${pl(e.s,'jour')}. Encore ${pl(r,'jour')} avant ton bonus de +${BONUS[q.goal]} XP.`:`${q.name} : c'est ta première journée. Tiens jusqu'à minuit et elle est gagnée.`;
+  if(q.cout&&e.jours)$('enP').textContent+=` Tu as déjà économisé ${euros(e.jours*q.cout)}.`;
   $('dEn').showModal();$('dEn').scrollTop=0;clearInterval(envH);envH=setInterval(battre,250);battre();drawDay();
 }
 function battre(){
@@ -268,12 +288,14 @@ $('dEn').onclose=()=>{clearInterval(envH);$('enO').textContent='Ça va mieux';if
 const BIL='ascension.bilan',lundi=d=>add(d,-wd(d)),joues=l=>[0,1,2,3,4,5,6].map(i=>add(l,i)).filter(d=>R.log[d]);
 function aLire(){const l=wd(today)===6&&new Date().getHours()>=17?lundi(today):wd(today)<3?add(lundi(today),-7):'';let v='';try{v=localStorage.getItem(BIL)||''}catch{}return l&&l>v&&joues(l).length>=3?l:''}
 let semL='';
+/* les raisons données pour les journées ratées entre deux dates, de la plus fréquente à la moins fréquente */
+const causes=(a,b)=>{const n={};for(let d=a;d<=b;d=add(d,1)){const w=days[d]?.w;if(w&&w!=='x'&&R.log[d]?.st==='miss')n[w]=(n[w]||0)+1}return Object.entries(n).sort((x,y)=>y[1]-x[1])};
 function semaine(l){
-  const j=joues(l),S={j,ok:0,xp:0,cat:{},obj:[],env:0,add:[]};
+  const j=joues(l),S={j,ok:0,xp:0,cat:{},obj:[],env:0,add:[],why:causes(l,add(l,6))};
   for(const d of j){const g=R.log[d],D=days[d]||{};if(g.st==='ok')S.ok++;S.xp+=g.gain+g.bon;for(const e of Object.values(D.done||{}))S.cat[e.c]=(S.cat[e.c]||0)+1;for(const i in D.count||{})if(i.startsWith('env-'))S.env+=D.count[i]}
   for(const q of quests){
     if(add_(q)){const a=j.filter(d=>active(q,d)&&d<today);if(a.length)S.add.push({q,n:a.length,k:a.filter(d=>days[d]?.count?.[q.id]).length});continue}
-    const f=d=>!!days[d]?.done?.[q.id],p=j.filter(d=>f(d)||planned(q,d)&&d<today&&!R.log[d].rest&&!R.log[d].off);if(p.length)S.obj.push({q,p:p.length,f:p.filter(f).length})}
+    const f=d=>!!days[d]?.done?.[q.id],p=j.filter(d=>f(d)||planned(q,d)&&d<today&&!R.log[d].rest&&!R.log[d].off&&!R.log[d].vac);if(p.length)S.obj.push({q,p:p.length,f:p.filter(f).length})}
   return S;
 }
 /* ce qu'on peut proposer pour un objectif souvent raté : baisser la quantité, ou enlever le jour où il ne passe jamais */
@@ -281,7 +303,7 @@ function alleger(q){
   const m=duree(q);if(m>=10){const n=Math.max(5,Math.round(m*.7/5)*5),g=devine(q.name);if(n<m)return{t:`Passer à ${fmtD(n,1)}`,q:{...q,name:g&&g.m===m?q.name.replace(g.s,fmtD(n,1)):q.name,temps:n}}}
   if(q.goal>1){const x=q.goal*.7,n=Math.max(1,x>=50?Math.round(x/10)*10:x>=10?Math.round(x/5)*5:Math.floor(x));if(n<q.goal)return{t:`Passer à ${nf(n)} ${q.unit||''}`.trim(),q:{...q,goal:n,step:Math.min(q.step||1,n)}}}
   const s=sch(q,today);if(s.once||s.days.length<2)return null;
-  const c=s.days.map(i=>{let n=0,r=0;for(let k=1;k<=28;k++){const d=add(today,-k);if(wd(d)===i&&R.log[d]&&planned(q,d)&&!R.log[d].rest&&!R.log[d].off){n++;if(!days[d]?.done?.[q.id])r++}}return{i,n,r}}).filter(x=>x.n>=2&&x.r/x.n>=.75).sort((a,b)=>b.r-a.r);
+  const c=s.days.map(i=>{let n=0,r=0;for(let k=1;k<=28;k++){const d=add(today,-k);if(wd(d)===i&&R.log[d]&&planned(q,d)&&!R.log[d].rest&&!R.log[d].off&&!R.log[d].vac){n++;if(!days[d]?.done?.[q.id])r++}}return{i,n,r}}).filter(x=>x.n>=2&&x.r/x.n>=.75).sort((a,b)=>b.r-a.r);
   for(const{i}of c){const n={...q,sched:[...q.sched.filter(x=>x.from<today),{from:today,days:s.days.filter(x=>x!==i)}]};if(!sousMin(quests,quests.map(x=>x.id===q.id?n:x)))return{t:`Ne plus le prévoir le ${WN[i]}`,q:n}}
   return null;
 }
@@ -290,19 +312,21 @@ function drawBil(fait=''){
   const l=semL,S=semaine(l),P=joues(add(l,-7)).length>2?semaine(add(l,-7)):null,fin=add(l,6),J=o=>fmt(o,{day:'numeric',month:'long'}),a=R.log[S.j[0]],z=R.log[S.j.at(-1)],enC=S.j.includes(today)&&z.st!=='ok';
   $('biD').textContent=`Du ${l.slice(0,7)===fin.slice(0,7)?+l.slice(8):J(l)} au ${J(fin)}`;$('biA').disabled=l<=lundi(cfg.start);$('biZ').disabled=l>=lundi(today);
   $('biT').textContent=S.ok>=7?'Semaine parfaite !':S.ok>=5?'Belle semaine !':S.ok>=3?'Tu avances bien':S.ok?`${pl(S.ok,'jour')} ${S.ok>1?'réussis':'réussi'}, c'est déjà ça`:enC&&S.j.length<3?'La semaine commence':'Semaine difficile, on repart';
-  $('biJ').innerHTML=WK.map((w,i)=>{const d=add(l,i),g=R.log[d],s=!g?'':g.st==='ok'?'ok':d===today?'now':g.st==='miss'?'miss':'free';return`<li class="${s}" aria-label="${WN[i]} : ${{ok:'réussi',miss:'raté',free:g?.off?'joker':g?.rest?'repos':'sans risque',now:'en cours'}[s]||'non joué'}"><span>${w}</span><i>${s==='ok'?'<svg viewBox="0 0 24 24"><path d="M5 12.500l5 5L19.500 7"/></svg>':s==='miss'?'<svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg>':''}</i></li>`}).join('');
+  $('biJ').innerHTML=WK.map((w,i)=>{const d=add(l,i),g=R.log[d],s=!g?'':g.st==='ok'?'ok':d===today?'now':g.st==='miss'?'miss':'free';return`<li class="${s}" aria-label="${WN[i]} : ${{ok:'réussi',miss:'raté',free:g?.off?'joker':g?.vac?'vacances':g?.rest?'repos':'sans risque',now:'en cours'}[s]||'non joué'}"><span>${w}</span><i>${s==='ok'?'<svg viewBox="0 0 24 24"><path d="M5 12.500l5 5L19.500 7"/></svg>':s==='miss'?'<svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg>':''}</i></li>`}).join('');
   const dx=P?S.xp-P.xp:0;
   $('biS').innerHTML=[[`${S.ok} / ${S.j.length}`,S.j.length>1?'jours réussis':'jour réussi'],[nf(S.xp),`XP${P&&!enC?`, ${dx>=0?`${nf(dx)} de plus`:`${nf(-dx)} de moins`} que la semaine d'avant`:''}`],[`${a.av} → ${z.pos}`,'ta place sur la route, en jours']].map(([n,t])=>`<div><b class="num">${n}</b><span class="mute">${t}</span></div>`).join('');
   const vit=S.obj.filter(o=>quests.some(q=>q.id===o.q.id&&active(q,today))),top=Object.entries(S.cat).sort((x,y)=>y[1]-x[1])[0],best=S.obj.filter(o=>o.p>1&&o.f===o.p).sort((x,y)=>y.p-x.p)[0],pire=vit.filter(o=>o.p-o.f>=2&&o.f/o.p<=.75).sort((x,y)=>x.f/x.p-y.f/y.p||y.p-x.p)[0];
   const li=(c,t,s)=>`<li>${icon(c)}<div><b>${t}</b><p class="mute">${s}</p></div></li>`;let h='';
   if(top)h+=li(top[0],`Ton domaine fort : ${CAT[top[0]][0].toLowerCase()}`,`${pl(top[1],'objectif')} ${top[1]>1?'faits':'fait'} dans la semaine.`);
   if(best)h+=li(best.q.cat,`${esc(best.q.name)}`,`Jamais raté : ${best.f} fois sur ${best.p}.`);
-  for(const x of S.add)h+=li('addict',esc(x.q.name),x.k?`${pl(x.n-x.k,'jour')} ${x.n-x.k>1?'tenus':'tenu'} sur ${x.n}. Le compteur est reparti, c'est ce qui compte.`:`${pl(x.n,'jour')} ${x.n>1?'tenus':'tenu'} sur ${x.n}.`);
+  for(const x of S.add)h+=li('addict',esc(x.q.name),(x.k?`${pl(x.n-x.k,'jour')} ${x.n-x.k>1?'tenus':'tenu'} sur ${x.n}. Le compteur est reparti, c'est ce qui compte.`:`${pl(x.n,'jour')} ${x.n>1?'tenus':'tenu'} sur ${x.n}.`)+(x.q.cout&&x.n>x.k?` ${euros((x.n-x.k)*x.q.cout)} économisés.`:''));
   if(S.env)h+=li('addict',`${pl(S.env,'envie')} ${S.env>1?'passées':'passée'}`,'Chaque envie que tu laisses passer rend la suivante plus facile.');
+  if(S.why.length){const[w,n]=S.why[0],m=causes(add(l,-21),add(l,6)).find(x=>x[0]===w)[1];
+    h+=`<li><span class="ic" style="--c:#6d5170"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.500 9.300a2.600 2.600 0 1 1 3.600 2.400c-.8.400-1.100.900-1.100 1.800M12 16.800v.2"/></svg></span><div><b>Ce qui a coincé : ${POURQUOI.find(x=>x[0]===w)[1].toLowerCase()}</b><p class="mute">${n} fois cette semaine${m>n?`, ${m} fois en 4 semaines`:''}. ${CONSEIL[w]}</p></div></li>`}
   $('biL').innerHTML=h;prop=null;$('biR').hidden=!pire&&!fait;
   if(fait)$('biR').innerHTML=`<h3>C'est noté</h3><p>${fait}</p>`;
   else if(pire){prop=alleger(pire.q);$('biR').innerHTML=`<h3>À revoir : ${esc(pire.q.name)}</h3><p>Fait ${pire.f} fois sur ${pire.p}. ${pire.f/pire.p>=.5?"Tu y es presque. S'il y a un jour où ça coince, autant l'enlever.":"Mieux vaut un objectif plus léger que tu tiens qu'un gros que tu rates."}</p><div class="acts">${prop?`<button class="go" data-o="1">${esc(prop.t)}</button>`:''}<button class="alt" data-m="${pire.q.id}">Le modifier</button></div>`}
-  const r=10-R.pos%10,cp=R.pos+r;$('biF').textContent=l<lundi(today)&&wd(today)>2?'':`La suite : encore ${pl(r,'jour')} ${r>1?'réussis':'réussi'} avant ${cp%FIN?`le camp ${cp}`:'le sommet'}.`;
+  const r=10-R.pos%10,cp=R.pos+r,pv=arrivee();$('biF').textContent=l<lundi(today)&&wd(today)>2?'':`La suite : encore ${pl(r,'jour')} ${r>1?'réussis':'réussi'} avant ${cp%FIN?`le camp ${cp}`:'le sommet'}.${pv?.d?` À ce rythme, tu arrives au sommet vers le ${quand(pv.d)}.`:''}`;
 }
 function bilan(l){if(!joue())return;semL=l||(wd(today)||!joues(add(lundi(today),-7)).length?lundi(today):add(lundi(today),-7));if(l)try{localStorage.setItem(BIL,l)}catch{}$('dBi').showModal();$('dBi').scrollTop=0;drawBil();$('bil').hidden=true;abri()}
 $('biA').onclick=()=>{semL=add(semL,-7);drawBil()};$('biZ').onclick=()=>{semL=add(semL,7);drawBil()};$('biX').onclick=()=>$('dBi').close();$('biO').onclick=()=>bilan(aLire());$('biV').onclick=()=>bilan();
@@ -396,12 +420,14 @@ addEventListener('resize',()=>{if($('dTu').open)placerTu()});
 $('tuR').onclick=()=>tuto();
 function drawLog(){
   $('stats').innerHTML=[[R.run,R.run>1?"jours d'affilée":"jour d'affilée"],[R.rec,'record de série'],[R.valid,R.valid>1?'jours validés':'jour validé'],[R.haut,'jour le plus haut']].map(([n,t])=>`<div><b class="num">${nf(n)}</b><span class="mute">${t}</span></div>`).join('');
+  const p=arrivee(),fin=(Math.floor(R.pos/FIN)+1)*FIN,rs=fin-R.pos;$('pv').hidden=fin>M.length*FIN;
+  $('pv').innerHTML=p?.d?`<b>Sommet prévu vers le ${quand(p.d)}</b><p class="mute">Encore ${pl(rs,'journée')} ${rs>1?'réussies':'réussie'}. C'est ton rythme ${p.W>=28?'des 4 dernières semaines':'depuis le début'}, descentes comprises.</p>`:`<b>Ton arrivée au sommet</b><p class="mute">${p?'Valide quelques journées de suite et tu verras ici quand tu arriveras au sommet.':'Après une semaine de jeu, tu verras ici quand tu arriveras au sommet.'}</p>`;
   if(month<cfg.start.slice(0,7))month=cfg.start.slice(0,7);
   $('mT').textContent=fmt(month+'-01',{month:'long',year:'numeric'});$('mP').disabled=month<=cfg.start.slice(0,7);$('mN').disabled=month>=today.slice(0,7);
   let h=WK.map((w,i)=>`<span aria-label="${WN[i]}">${w}</span>`).join('');const a=month+'-01';for(let i=0;i<wd(a);i++)h+='<i></i>';
   const sum={};
-  for(let d=a;d.slice(0,7)===month;d=add(d,1)){const g=R.log[d],v=g?g.gain+g.bon:0,txt=!g?'':g.off?'joker':v?'+'+v:g.rest?'repos':'0';
-    h+=`<button ${g?'':'disabled'} data-d="${d}" class="num ${g?g.st:''} ${d===today?'now':''}" aria-label="${fmt(d,{day:'numeric',month:'long'})}${g?`, ${g.n} sur ${g.need}, ${v} XP`:''}">${+d.slice(8)}<small>${txt||'&nbsp;'}</small></button>`;
+  for(let d=a;d.slice(0,7)===month;d=add(d,1)){const g=R.log[d],v=g?g.gain+g.bon:0,txt=!g?'':g.off?'joker':v?'+'+v:g.vac?'pause':g.rest?'repos':'0';
+    const va=!g&&d>today&&vacance(d);h+=`<button ${g?'':'disabled'} data-d="${d}" class="num ${g?g.st:''} ${d===today?'now':''} ${va?'vac':''}" aria-label="${fmt(d,{day:'numeric',month:'long'})}${g?`, ${g.n} sur ${g.need}, ${v} XP`:va?', en vacances':''}">${+d.slice(8)}<small>${txt||(va?'pause':'&nbsp;')}</small></button>`;
     if(g)for(const e of Object.values((days[d]||{}).done||{}))sum[e.c]=(sum[e.c]||0)+e.xp;if(g&&g.bon)sum.addict=(sum.addict||0)+g.bon}
   $('cal').innerHTML=h;const mx=Math.max(1,...Object.values(sum));
   $('cats').innerHTML=Object.keys(CAT).filter(c=>c!=='addict'||quests.some(add_)).map(c=>`<div style="--c:${CAT[c][1]}"><span>${CAT[c][0]}</span><i style="width:${(sum[c]||0)/mx*100}%"></i><span class="num">${nf(sum[c]||0)} XP</span></div>`).join('');
@@ -506,10 +532,24 @@ function drawCamp(){
   $('caS').innerHTML=Camp.scene({m,j,look:ici,nuit:soir});ciel.regler(type,calm.matches?0:force(j));$('caV').classList.toggle('nuit',soir);
   $('caP').textContent=j>=FIN?`Au sommet · jour ${R.pos}`:`${Route.nom(Math.floor(j),m)} · ${!R.pos?'départ':j&&R.pos===n?`camp ${n}`:`jour ${R.pos}`}`;
   $('caN').textContent=soir?'Voir le jour':'Voir la nuit';$('caI').innerHTML=`${PIECE}<b class="num">${nf(s)}</b> <span>${s>1?'pièces':'pièce'}</span>`;
-  $('caL').innerHTML=`<h3>Ton abri</h3>${cartes(l.filter(a=>a.k==='e'),ici)}<h3>La déco</h3>${cartes(l.filter(a=>a.k!=='e'),ici)}`;
+  $('caL').innerHTML=`<h3>Ton abri</h3>${cartes(l.filter(a=>a.k==='e'),ici)}<h3>La déco</h3>${cartes(l.filter(a=>a.k!=='e'),ici)}`;ambiance();
 }
+/* ---- l'ambiance sonore : coupée au départ ; le choix est gardé sur l'appareil ---- */
+const SON='ascension.son',sonOn=()=>{try{return localStorage.getItem(SON)==='1'}catch{return false}};
+const NIDS=[[1,.8,.3,0],[1,1,.8,.5],[.5,.25,.1,0],[.4,.15,0,0]]; /* oiseaux, par montagne et par décor */
+function ambiance(){
+  if(!sonOn()||!joue()||!R)return Ambiance.regler(null);if(vol)return Ambiance.regler({vent:.9});
+  const{m,j}=lieu(R.pos,R.haut),k=Math.min(3,Math.floor(j/30)),[type,force]=M[m].meteo,f=Math.max(0,Math.min(1,force(j)||0)),haut=j>=FIN;
+  if($('dCa').open)return Ambiance.regler({vent:haut?.5:.12,oiseaux:soir||haut?0:NIDS[m][k]*.6,tropical:m===1,grillons:soir&&!haut?1:0,feu:porte(cfg.look).f?1:0});
+  Ambiance.regler({vent:(haut?.75:.25+.25*k/3)+(type==='neige'||type==='sable'?.5*f:0),pluie:type==='pluie'?.15+.6*f:0,grondement:type==='braises'?.15+.7*f:0,oiseaux:haut?0:NIDS[m][k],tropical:m===1});
+}
+const HP='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500h3.500L12 5.500v13L7.500 14.500H4z"/>';
+function sonBtn(){const on=sonOn();$('son').setAttribute('aria-pressed',on);$('son').setAttribute('aria-label',on?'Couper le son de la route':'Activer le son de la route');$('son').innerHTML=HP+(on?'<path d="M15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></svg>':'<path d="M16 9.500l5 5M21 9.500l-5 5"/></svg>')}
+$('son').onclick=()=>{const on=!sonOn();try{on?localStorage.setItem(SON,'1'):localStorage.removeItem(SON)}catch{}Ambiance.activer(on);ambiance();sonBtn();toast(on?'Son de la route activé':'Son coupé')};
+/* le navigateur n'accepte le son qu'après un appui : s'il était activé, il reprend au premier toucher */
+addEventListener('pointerdown',()=>{if(sonOn())Ambiance.activer(true)},{once:true,capture:true});sonBtn();
 function camper(){if(!joue())return;soir=Camp.nuit();$('dCa').showModal();$('dCa').scrollTop=0;drawCamp()}
-$('camp').onclick=camper;$('caX').onclick=()=>$('dCa').close();$('caN').onclick=()=>{soir=!soir;drawCamp()};$('dCa').onclose=()=>{ciel.regler('',0);$('caS').innerHTML=''};
+$('camp').onclick=camper;$('caX').onclick=()=>$('dCa').close();$('caN').onclick=()=>{soir=!soir;drawCamp()};$('dCa').onclose=()=>{ciel.regler('',0);$('caS').innerHTML='';ambiance()};
 /* dans « Mon camp », ce qui est déjà à toi se met et s'enlève d'un toucher */
 $('caL').onclick=e=>{const i=e.target.closest('button')?.dataset.a,a=i&&Boutique.TOUT.find(x=>x.id===i);if(!a||!ok())return;
   if(!possede(a)){fiche(a);$('dBo').showModal();$('dBo').scrollTop=0;return}
@@ -538,9 +578,89 @@ function setRule(o){if(joue()){if(!('rest'in o))return;o={rest:o.rest}} /* le mi
   const de=cfg.start===today?today:add(today,7-wd(today)),l=cfg.rules.filter(x=>x.from<de),n={...rule(),...o,from:de};if(!l.length||n.rest.join()!==l.at(-1).rest.join())l.push(n);cfg={...cfg,rules:l};save();draw()}
 const REPOS=2,repos=()=>joue()?cfg.rules.at(-1).rest:draft.rest;
 
+/* ---- le mode vacances ---- */
+const vacJours=(l,an)=>l.reduce((a,v)=>{let n=0;for(let d=v.from;d<=v.to;d=add(d,1))if(!an||d.slice(0,4)===an)n++;return a+n},0),court=d=>fmt(d,{day:'numeric',month:'long'});
+function drawVac(){
+  const l=(cfg.vac||[]).filter(v=>v.to>=today),an=today.slice(0,4),r=Math.max(0,VAC_MAX-vacJours(cfg.vac||[],an));
+  $('vaL').innerHTML=l.map(v=>{const en=v.from<=today,b=en?(v.to>today?'Revenir plus tôt':''):'Annuler';return`<li><div><b>${en?`En vacances jusqu'au ${court(v.to)}`:`Du ${court(v.from)} au ${court(v.to)}`}</b><span class="mute">${pl(vacJours([v]),'jour')}</span></div>${b?`<button type="button" class="alt" data-v="${v.from}">${b}</button>`:''}</li>`}).join('');
+  $('vaR').textContent=r?`Il te reste ${pl(r,'jour')} de vacances pour ${an}.`:`Tu as utilisé tes ${VAC_MAX} jours de vacances de ${an}.`;
+}
+/* renvoie [message d'erreur] ou ['', nombre de jours] */
+function vacOk(a,b){
+  if(!isDay(a)||!isDay(b))return['Choisis tes deux dates.'];if(a<=today)return['Tes vacances peuvent commencer demain au plus tôt.'];
+  if(a>add(today,365))return["Pose tes vacances moins d'un an à l'avance."];if(b<a)return['La date de fin est avant celle du début.'];
+  const l=cfg.vac||[],v={from:a,to:b};if(l.some(x=>x.from<=b&&a<=x.to))return['Ces dates touchent des vacances déjà posées.'];
+  for(const an of new Set([a.slice(0,4),b.slice(0,4)])){const r=Math.max(0,VAC_MAX-vacJours(l,an));if(vacJours([v],an)>r)return[r?`Il te reste ${pl(r,'jour')} de vacances pour ${an}.`:`Tu as déjà utilisé tes ${VAC_MAX} jours de vacances de ${an}.`]}
+  return['',vacJours([v])];
+}
+function infoVac(){const[e,n]=vacOk($('vaD').value,$('vaF').value),an=$('vaD').value.slice(0,4);$('vaE').hidden=true;$('vaI').classList.toggle('pb',!!e);$('vaI').textContent=e||`${pl(n,'jour')} de pause. Il t'en restera ${pl(VAC_MAX-vacJours(cfg.vac||[],an)-vacJours([{from:$('vaD').value,to:$('vaF').value}],an),'jour')} pour ${an}.`}
+$('vaA').onclick=()=>{if(!ok())return;$('vaD').min=$('vaF').min=add(today,1);let a=add(today,1);for(const v of cfg.vac||[])if(v.from<=a&&a<=v.to)a=add(v.to,1);const r=VAC_MAX-vacJours(cfg.vac||[],a.slice(0,4));$('vaD').value=a;$('vaF').value=add(a,Math.max(0,Math.min(6,r-1)));infoVac();$('vaE').hidden=true;$('dVa').showModal()};
+$('vaD').oninput=()=>{if($('vaF').value<$('vaD').value)$('vaF').value=$('vaD').value;infoVac()};$('vaF').oninput=infoVac;$('vaN').onclick=()=>$('dVa').close();
+$('vaX').onsubmit=e=>{e.preventDefault();const a=$('vaD').value,b=$('vaF').value,[err]=vacOk(a,b);if(err){$('vaE').hidden=false;$('vaE').textContent=err;return}if(!ok())return;
+  cfg={...cfg,vac:[...(cfg.vac||[]),{from:a,to:b}].sort((x,y)=>x.from<y.from?-1:1)};save();$('dVa').close();draw();toast(`Vacances posées du ${court(a)} au ${court(b)}`)};
+$('vaL').onclick=e=>{const b=e.target.closest('button');if(!b||!ok())return;const avant=cfg.vac,v=avant.find(x=>x.from===b.dataset.v);if(!v)return;
+  cfg={...cfg,vac:v.from<=today?avant.map(x=>x===v?{...x,to:today}:x):avant.filter(x=>x!==v)};save();draw();
+  toast(v.from<=today?'Tes vacances se terminent ce soir':'Vacances annulées',()=>{cfg={...cfg,vac:avant};save();draw()})};
+
+/* ---- pourquoi j'ai raté : la question vient sur l'accueil, la réponse sert au bilan ---- */
+function rates(){const l=[];if(!joue()||!R)return l;for(let i=1;i<=7;i++){const d=add(today,-i);if(d<cfg.start)break;if(R.log[d]?.st==='miss'&&!days[d]?.w)l.push(d)}return l}
+function drawWhy(){
+  const l=view==='jour'?rates():[];$('why').hidden=!l.length;if(!l.length)return;
+  $('whT').textContent=l.length>1?`${pl(l.length,'journée')} ratées cette semaine`:l[0]===add(today,-1)?"Hier, ta journée n'est pas passée":`Ta journée de ${fmt(l[0],{weekday:'long'})} n'est pas passée`;
+  if(!$('whL').firstChild)$('whL').innerHTML=POURQUOI.map(([k,t])=>`<button type="button" data-w="${k}">${t}</button>`).join('');
+}
+$('why').onclick=e=>{const b=e.target.closest('button');if(!b||!ok())return;const w=b.dataset.w||'x';for(const d of rates())days[d]={done:{},count:{},...days[d],w};save();draw();if(w!=='x')toast('Noté. Ton bilan du dimanche en tiendra compte.')};
+
+/* ---- le carnet de route : une phrase (et une photo) par camp, gardée sur cet appareil seulement.
+   ascension.carnet = {id : partie, e : {camp : {t : texte, d : jour, ph : photo ?}}, vu : camps déjà proposés}. Les photos sont dans IndexedDB. ---- */
+const CAR='ascension.carnet',idCar=()=>cfg?`${cfg.gid}|${cfg.start}`:'';
+const lireCar=()=>{try{const x=JSON.parse(localStorage.getItem(CAR));if(x&&x.id===idCar()&&x.e&&typeof x.e==='object')return{vu:[],...x}}catch{}return{id:idCar(),e:{},vu:[]}};
+const ecrireCar=x=>{try{localStorage.setItem(CAR,JSON.stringify(x));return true}catch{toast("Plus de place sur cet appareil pour ton carnet.");return false}};
+let bdd=null;
+const base=()=>bdd||(bdd=new Promise((ok_,ko)=>{const r=indexedDB.open('ascension',1);r.onupgradeneeded=()=>r.result.createObjectStore('photos');r.onsuccess=()=>ok_(r.result);r.onerror=()=>{bdd=null;ko(r.error)}}));
+const photos=(mode,k,v)=>base().then(db=>new Promise((ok_,ko)=>{const t=db.transaction('photos',mode==='get'?'readonly':'readwrite'),s=t.objectStore('photos'),r=mode==='get'?s.get(k):mode==='put'?s.put(v,k):mode==='clear'?s.clear():s.delete(k);r.onsuccess=()=>ok_(r.result);r.onerror=()=>ko(r.error)}));
+const clePh=c=>`${idCar()}|${c}`;
+/* la photo est réduite à 1280 px et en JPEG avant d'être gardée */
+const reduire=f=>new Promise((ok_,ko)=>{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{URL.revokeObjectURL(u);const k=Math.min(1,1280/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(i.naturalWidth*k);c.height=Math.round(i.naturalHeight*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);c.toBlob(b=>b?ok_(b):ko(),'image/jpeg',.82)};i.onerror=()=>{URL.revokeObjectURL(u);ko()};i.src=u});
+const dernierCamp=()=>R?R.haut-R.haut%10:0,nomCamp=c=>c%FIN?`Camp ${c}`:`Sommet : ${M[c/FIN-1].nom.toLowerCase()}`;
+function drawCarn(){
+  const c=dernierCamp(),x=joue()&&view==='jour'&&c>0?lireCar():null,on=!!x&&!x.e[c]&&!x.vu.includes(c);$('carn').hidden=!on;if(!on)return;
+  const so=c%FIN===0;$('knT').textContent=so?'Sommet atteint !':`Camp ${c} : une phrase pour ton carnet`;
+  $('knQ').textContent=so?`Écris ce que tu ressens là-haut, puis relis tout ton carnet de route.`:`Qu'est-ce qui a changé depuis ${c>10?`le camp ${c-10}`:'le départ'} ? Tu reliras ton carnet au sommet.`;
+}
+let cnC=0,cnPh=null,cnU=[];
+function carnet(c){ /* c : camp à écrire, ou 0 pour seulement relire */
+  if(!joue())return;cnC=c;cnPh=undefined;const x=lireCar();$('cnF').hidden=!c;
+  if(c){$('cnQ').textContent=nomCamp(c);$('cnX').value=x.e[c]?.t||'';$('cnX').placeholder=c%FIN?'Ex. : je me couche plus tôt et je suis moins fatigué le matin.':'Ex. : je ne pensais pas tenir aussi longtemps.';montrerPh(x.e[c]?.ph?photos('get',clePh(c)):null)}
+  drawCn();$('dCn').showModal();$('dCn').scrollTop=0;if(c&&!x.e[c])$('cnX').focus();
+}
+const urlPh=b=>{const u=URL.createObjectURL(b);cnU.push(u);return u};
+function montrerPh(p){$('cnPh').innerHTML='';$('cnP').textContent='Ajouter une photo';if(!p)return;Promise.resolve(p).then(b=>{if(!b)return;$('cnPh').innerHTML=`<img alt="Ta photo" src="${urlPh(b)}"><button type="button" class="alt" id="cnD">Retirer la photo</button>`;$('cnP').textContent='Changer la photo'}).catch(()=>{})}
+function drawCn(){
+  const x=lireCar(),l=Object.keys(x.e).map(Number).filter(c=>c>0&&c<=dernierCamp()&&c!==cnC).sort((a,b)=>a-b),c=dernierCamp(),manque=c>0&&!x.e[c]&&cnC!==c;
+  $('cnI').textContent=l.length||cnC?'Une phrase à chaque camp. Ton carnet reste sur cet appareil.':c?'Ton carnet est vide pour l\'instant.':'Ton carnet commence au camp 10 : une phrase à chaque camp, que tu reliras au sommet.';
+  $('cnW').hidden=!manque;$('cnW').textContent=`Écrire pour le ${c%FIN?`camp ${c}`:'sommet'}`;
+  $('cnL').innerHTML=l.map(k=>`<li><p class="cnH"><b>${nomCamp(k)}</b><span class="mute"> · ${court(x.e[k].d)}</span></p>${x.e[k].t?`<p class="cnT"></p>`:''}${x.e[k].ph?`<img alt="Photo du ${k%FIN?`camp ${k}`:'sommet'}" data-c="${k}">`:''}<button type="button" class="alt nu" data-m="${k}">Modifier</button></li>`).join('');
+  l.forEach((k,i)=>{const p=$('cnL').children[i].querySelector('.cnT');if(p)p.textContent=x.e[k].t});
+  $('cnL').querySelectorAll('img[data-c]').forEach(im=>photos('get',clePh(+im.dataset.c)).then(b=>{if(b)im.src=urlPh(b);else im.remove()},()=>im.remove()));
+}
+$('cnP').onclick=()=>$('cnFile').click();
+$('cnFile').onchange=async()=>{const f=$('cnFile').files[0];$('cnFile').value='';if(!f)return;try{cnPh=await reduire(f);montrerPh(cnPh)}catch{toast("Cette photo n'a pas pu être lue.")}};
+$('cnPh').onclick=e=>{if(e.target.id==='cnD'){cnPh=null;montrerPh(null)}};
+$('cnF').onsubmit=async e=>{
+  e.preventDefault();const x=lireCar(),c=cnC,t=$('cnX').value.trim().slice(0,300),av=x.e[c];if(!c)return;
+  let ph=!!av?.ph;try{if(cnPh){await photos('put',clePh(c),cnPh);ph=true}else if(cnPh===null&&ph){await photos('del',clePh(c));ph=false}}catch{toast("La photo n'a pas pu être gardée sur cet appareil.")}
+  if(!t&&!ph){delete x.e[c]}else x.e[c]={t,d:av?.d||today,ph};if(!x.vu.includes(c))x.vu.push(c);if(!ecrireCar(x))return;
+  cnC=0;$('cnF').hidden=true;drawCn();drawCarn();toast(c%FIN?'Ajouté à ton carnet':'Ton carnet de route est complet jusqu\'au sommet');
+};
+$('cnL').onclick=e=>{const b=e.target.closest('[data-m]');if(b)carnet(+b.dataset.m)};$('cnW').onclick=()=>carnet(dernierCamp());
+$('cnZ').onclick=()=>$('dCn').close();$('dCn').onclose=()=>{for(const u of cnU)URL.revokeObjectURL(u);cnU=[];$('cnPh').innerHTML=$('cnL').innerHTML=''};
+$('knW').onclick=()=>carnet(dernierCamp());$('knZ').onclick=()=>{const x=lireCar(),c=dernierCamp();x.vu.push(c);ecrireCar(x);drawCarn()};
+$('cnO').onclick=$('caC').onclick=()=>{const c=dernierCamp(),x=lireCar();carnet(c&&!x.e[c]?c:0)};
+
 let tt=0;
 function toast(t,undo){const e=$('toast'),b=e.lastElementChild;e.firstElementChild.textContent=t;b.hidden=!undo;b.onclick=()=>{e.classList.remove('on');undo()};e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),undo?5000:2600)}
-function setDay(d,v){const clean=v&&(v.off||Object.keys(v.done||{}).length||Object.keys(v.count||{}).length)?v:null;if(clean)days[d]=clean;else delete days[d];save();draw()}
+function setDay(d,v){const clean=v&&(v.off||v.w||Object.keys(v.done||{}).length||Object.keys(v.count||{}).length)?v:null;if(clean)days[d]=clean;else delete days[d];save();draw()}
 function mark(q,n,jour){ /* n : nouvelle quantité, ou undefined pour cocher / décocher ; jour : par défaut celui affiché */
   if(!ok())return;const d=jour||cur,old=days[d],D={...old,done:{...old?.done},count:{...old?.count}},was=!!D.done[q.id],l=R.l,p=R.pos,va=R.valid,eus=obtenus().map(b=>b.id);
   if(n===undefined&&was){delete D.done[q.id];delete D.count[q.id]}
@@ -652,7 +772,7 @@ function form(){
   opts('fC',Object.entries(CAT).filter(([k])=>!bloc||k!=='addict').map(([k,c])=>[k,c[0]]),'cat');opts('fX',XP.map(([x,n])=>[x,n,`+${x} XP`]),'xp');opts('fW',[['all','Tous les jours'],['some','Certains jours'],['once','Une seule fois']],'when');opts('fT',[['tick','À cocher'],['count','Avec un compteur'],['chrono','Avec un chrono']],'type');
   opts('fB',Object.entries(BONUS).map(([n,x])=>[n,`${n} jours`,`+${x} XP`]),'bonus');
   $('fD').hidden=E.when!=='some';$('fD').innerHTML=WK.map((w,i)=>`<button type="button" data-i="${i}" aria-label="${WN[i]}" aria-pressed="${E.days.includes(i)}">${w}</button>`).join('');$('fQ').hidden=E.type!=='count';$('fMz').hidden=E.type!=='chrono';
-  for(const x of['fWz','fTz','fXz'])$(x).hidden=a;$('fBz').hidden=!a||bloc;$('fH').hidden=!a;$('fCz').hidden=E.libre||a&&bloc;
+  for(const x of['fWz','fTz','fXz'])$(x).hidden=a;$('fBz').hidden=!a||bloc;$('fH').hidden=!a;$('fPz').hidden=!a;$('fCz').hidden=E.libre||a&&bloc;
   $('dT').textContent=a?(E.neuf?'Ce que tu veux arrêter':"Modifier l'addiction"):E.neuf?'Nouvel objectif':E.pris||!E.libre?"Modifier l'objectif":'Règle ton objectif';
   $('fNl').textContent=a?'Nom':"Nom de l'objectif";$('fN').placeholder=a?'Ex. : les écrans au lit':'Ex. : avancer 1 h sur mon projet';
   $('fOk').textContent=E.libre&&!E.pris?(a?'Ajouter':'Choisir'):'Enregistrer';
@@ -660,7 +780,7 @@ function form(){
 function edit(q,cat_,pi){ /* pi : place dans la liste à choisir (-1 pour une création), sinon objectif en cours de partie */
   if(!ok())return;const libre=pi!==undefined,p=pi>=0?pool[pi]:null,src=p?reglage(p):q,s=src&&sch(src,today),pris=p&&chosen.has(pi);
   E={q:p?p.q:q,libre,pi,neuf:!src,pris,bonus:src&&add_(src)?src.goal:7,...(src?{cat:src.cat,xp:src.xp,when:s.once?'once':s.days.length===7?'all':'some',days:s.days.length===7||!s.days.length?[0,1,2,3,4]:[...s.days],type:src.goal?'count':duree(src)?'chrono':'tick'}:{cat:cat_||'corps',xp:20,when:'all',days:[0,1,2,3,4],type:'tick'})};
-  $('fN').value=src?.name||'';$('fG').value=src?.goal||50;$('fU').value=src?.unit||'';$('fS').value=src?.step||10;$('fM').value=duree(src)||devine(src?.name)?.m||20;E.mt=false;$('fE').hidden=true;$('fDel').hidden=libre?!pris:!q;$('fDel').textContent=libre?'Retirer':'Supprimer';form();$('dlg').showModal();$('dlg').scrollTop=0;if(!src)$('fN').focus();
+  $('fN').value=src?.name||'';$('fG').value=src?.goal||50;$('fU').value=src?.unit||'';$('fS').value=src?.step||10;$('fM').value=duree(src)||devine(src?.name)?.m||20;$('fP').value=src?.cout?String(src.cout):'';E.mt=false;$('fE').hidden=true;$('fDel').hidden=libre?!pris:!q;$('fDel').textContent=libre?'Retirer':'Supprimer';form();$('dlg').showModal();$('dlg').scrollTop=0;if(!src)$('fN').focus();
 }
 const refocus=(e,fn)=>{const b=e.target.closest('button');if(!b)return;const p=b.parentNode.id,i=[...b.parentNode.children].indexOf(b);fn(b);form();$(p).children[i]?.focus()};
 for(const[id,k]of[['fC','cat'],['fX','xp'],['fW','when'],['fT','type'],['fB','bonus']])$(id).onclick=e=>refocus(e,b=>{E[k]=k==='xp'||k==='bonus'?+b.dataset.v:b.dataset.v;if(k==='type'&&E.type==='chrono'&&!E.mt){const g=devine($('fN').value);if(g)$('fM').value=g.m}});
@@ -668,10 +788,10 @@ $('fM').oninput=()=>{E.mt=true};
 $('fD').onclick=e=>refocus(e,b=>{const i=+b.dataset.i;E.days=E.days.includes(i)?E.days.filter(x=>x!==i):[...E.days,i].sort()});
 $('fX0').onclick=()=>$('dlg').close();$('add').onclick=()=>edit(null,tabJ);
 $('f').onsubmit=e=>{
-  e.preventDefault();const mn=Math.floor(+$('fM').value),name=$('fN').value.trim(),goal=Math.floor(+$('fG').value),step=Math.floor(+$('fS').value),a=E.cat==='addict',err=!name?(a?'Donne-lui un nom.':'Donne un nom à ton objectif.'):a?'':E.when==='some'&&!E.days.length?'Choisis au moins un jour.':E.type==='count'&&!(goal>=1&&step>=1)?'Indique une quantité et un pas supérieurs à 0.':E.type==='chrono'&&!(mn>=1&&mn<=600)?'Indique une durée entre 1 et 600 minutes.':'';
+  e.preventDefault();const mn=Math.floor(+$('fM').value),name=$('fN').value.trim(),goal=Math.floor(+$('fG').value),step=Math.floor(+$('fS').value),a=E.cat==='addict',cout=$('fP').value===''?0:+$('fP').value,err=!name?(a?'Donne-lui un nom.':'Donne un nom à ton objectif.'):a?(!(cout>=0&&cout<=1000)?'Indique un montant entre 0 et 1 000 €, ou laisse vide.':''):E.when==='some'&&!E.days.length?'Choisis au moins un jour.':E.type==='count'&&!(goal>=1&&step>=1)?'Indique une quantité et un pas supérieurs à 0.':E.type==='chrono'&&!(mn>=1&&mn<=600)?'Indique une durée entre 1 et 600 minutes.':'';
   $('fE').hidden=!err;$('fE').textContent=err;if(err)return;if(!ok())return;
   if(a){E.when='all';E.type='tick';E.xp=TENU}
-  const old=E.q,s={from:today,days:E.when==='some'?E.days:ALL,...(E.when==='once'?{once:true}:{})},q={id:old?.id||(a?'add-':'')+uid(),name,cat:E.cat,xp:a?old?.xp||TENU:E.xp,...(a?{goal:old?.goal||E.bonus,unit:'jours',step:1}:E.type==='count'?{goal,unit:$('fU').value.trim(),step}:E.type==='chrono'?{temps:mn}:devine(name)?{temps:0}:{}),from:old?.from||(cur<today&&!a?cur:today),plan:old?(old.plan||old.from):today,ts:old?.ts||Date.now()};
+  const old=E.q,s={from:today,days:E.when==='some'?E.days:ALL,...(E.when==='once'?{once:true}:{})},q={id:old?.id||(a?'add-':'')+uid(),name,cat:E.cat,xp:a?old?.xp||TENU:E.xp,...(a?{goal:old?.goal||E.bonus,unit:'jours',step:1,...(cout>0?{cout:Math.round(cout*100)/100}:{})}:E.type==='count'?{goal,unit:$('fU').value.trim(),step}:E.type==='chrono'?{temps:mn}:devine(name)?{temps:0}:{}),from:old?.from||(cur<today&&!a?cur:today),plan:old?(old.plan||old.from):today,ts:old?.ts||Date.now()};
   if(!old)s.from=q.from;const h=(old?.sched||[]).filter(x=>x.from!==s.from),last=h.at(-1);
   q.sched=last&&!!last.once===!!s.once&&last.days.join()===s.days.join()?h:[...h,s];
   if(E.libre){let i=E.pi;if(i<0)i=pool.push({cat:q.cat})-1;Object.assign(pool[i],{n:q,name});chosen.add(i);panneau();$('dlg').close();$('pre'+i)?.focus();return}
@@ -683,22 +803,24 @@ $('refaire').onclick=()=>{if(!ok())return;chooser('keep');draw();up()};
 /* tout recommencer : avec un compte, la remise à zéro part aussi en ligne et sur les autres appareils */
 $('raz').onclick=()=>{if(!ok())return;$('aC').hidden=!moi&&!lireCpt();$('ask').showModal()};$('aN').onclick=()=>$('ask').close();$('aE').onclick=()=>$('exp').click();
 $('aY').onclick=()=>{
-  $('ask').close();if(!ok())return;try{localStorage.removeItem(SUC)}catch{}vuL=null;
+  $('ask').close();if(!ok())return;try{localStorage.removeItem(SUC);localStorage.removeItem(CAR)}catch{}photos('clear').catch(()=>{});vuL=null;
   if(!moi&&!lireCpt()){vider();return up()}
   quests=[];days={};cfg={gid:cfg.gid,gen:cfg.gen+1,start:today,rules:[{from:today,min:2,pen:20,rest:[],jok:2}],raz:true};enRaz=false;picking='';view='jour';cur=today;save();draw();up();
 };
 
 /* ---- sauvegarder et restaurer ---- */
 $('exp').onclick=async()=>{
-  const name=`mon-ascension-${today}.json`,blob=new Blob([JSON.stringify({app:'mon-ascension',v:1,cfg,quests,days},null,1)],{type:'application/json'}),file=new File([blob],name,{type:'application/json'});
+  const name=`mon-ascension-${today}.json`,blob=new Blob([JSON.stringify({app:'mon-ascension',v:1,cfg,quests,days,carnet:lireCar().e},null,1)],{type:'application/json'}),file=new File([blob],name,{type:'application/json'});
   if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]});return}catch(x){if(x.name==='AbortError')return}}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast('Copie téléchargée');
 };
 document.querySelectorAll('.imp').forEach(b=>b.onclick=()=>$('file').click());
 $('file').onchange=async()=>{
-  const f=$('file').files[0];$('file').value='';if(!f)return;let o=null;try{o=clean(JSON.parse(await f.text()))}catch{}
+  const f=$('file').files[0];$('file').value='';if(!f)return;let o=null,brut=null;try{brut=JSON.parse(await f.text());o=clean(brut)}catch{}
   if(!o)return toast("Ce fichier n'est pas une sauvegarde de Mon ascension.");
-  const old=cfg&&!cfg.raz&&{cfg,quests,days};o.cfg=cfg?{...o.cfg,gid:cfg.gid,gen:cfg.gen+1}:{...o.cfg,gid:o.cfg.gid||uid()};use(o);picking='';view='jour';cur=today;save();draw();up();toast('Partie restaurée',old?()=>{use({...old,cfg:{...old.cfg,gen:cfg.gen+1}});save();draw()}:undefined);
+  const old=cfg&&!cfg.raz&&{cfg,quests,days};o.cfg=cfg?{...o.cfg,gid:cfg.gid,gen:cfg.gen+1}:{...o.cfg,gid:o.cfg.gid||uid()};use(o);
+  /* le carnet du fichier (ses textes, sans les photos) complète celui de l'appareil */
+  if(brut?.carnet&&typeof brut.carnet==='object'){const x=lireCar();for(const[c,v]of Object.entries(brut.carnet))if(+c>0&&+c%10===0&&v&&typeof v.t==='string'&&v.t.trim()&&!x.e[c])x.e[c]={t:v.t.slice(0,300),d:isDay(v.d)?v.d:today,ph:false};ecrireCar(x)}picking='';view='jour';cur=today;save();draw();up();toast('Partie restaurée',old?()=>{use({...old,cfg:{...old.cfg,gen:cfg.gen+1}});save();draw()}:undefined);
 };
 
 /* ---- compte Google et sauvegarde en ligne (le module est dans src/nuage.js) ---- */

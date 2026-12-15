@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr" data-version="4.4">
+<html lang="fr" data-version="4.5">
 <head>
 <meta charset="utf-8">
 <title>Mon ascension</title>
@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icone.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icone-180.png">
-<link rel="stylesheet" href="style.css?v=4.4">
+<link rel="stylesheet" href="style.css?v=4.5">
 </head>
 <body>
 <script>try{if(!localStorage.getItem('ascension.v1'))document.body.className='config'}catch{}</script>
@@ -23,6 +23,7 @@
   <div id="scr"><div id="pile"></div></div><canvas id="temps" aria-hidden="true"></canvas>
   <div id="lvl"><span>Niveau</span><strong class="num" id="lvlN">…</strong><span id="zone"></span></div>
   <button id="bourse" hidden><svg class="pi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#c98a0a"/><circle cx="12" cy="11.2" r="10" fill="#ffc52e"/><path d="M5.500 16L10 8.500l2.600 4 1.800-2.500L18.500 16z" fill="#8a4f00"/></svg><b class="num" id="boN"></b></button>
+  <button id="son" hidden aria-pressed="false" aria-label="Activer le son de la route"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500h3.500L12 5.500v13L7.500 14.500H4z"/><path d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
   <button id="camp" hidden><svg viewBox="-28 -42 60 46" aria-hidden="true"><path d="M-26,0L-4,-32L30,0Z" fill="#ffc52e"/><path d="M-4,-32L30,0H6Z" fill="#e09a1c"/><path d="M-14,0L-5,-26L4,0Z" fill="#2a1230"/><path d="M-4,-40L7,-36L-4,-32Z" fill="#cf3519"/></svg>Mon camp</button>
   <button id="dep" hidden>Toute la route</button>
 </section>
@@ -32,6 +33,8 @@
 <div id="note" role="status" hidden></div>
 <div id="inst" class="carte" hidden><h3>Mets le jeu sur ton écran d'accueil</h3><p id="iT"></p><div class="acts"><button class="go" id="iY">Installer</button><button class="alt" id="iN">Plus tard</button></div></div>
 <div id="bil" class="carte" hidden><h3>Ton bilan de la semaine est prêt</h3><p>Tes jours réussis, ton point fort et l'objectif à revoir.</p><div class="acts"><button class="go" id="biO">Voir mon bilan</button></div></div>
+<div id="why" class="carte" hidden><h3 id="whT"></h3><p>Qu'est-ce qui a coincé ? Ta réponse servira pour ton bilan du dimanche.</p><div class="opt" id="whL"></div><button type="button" class="nu" id="whX">Passer</button></div>
+<div id="carn" class="carte" hidden><h3 id="knT"></h3><p id="knQ"></p><div class="acts"><button class="go" id="knW">Écrire</button><button class="alt" id="knZ">Plus tard</button></div></div>
 <div id="abri" class="carte" hidden><h3>Mets ta partie à l'abri</h3><p>Pour l'instant, elle n'existe que sur cet appareil. Avec ton compte Google, elle est enregistrée en ligne et te suit partout.</p><div class="acts"><button type="button" class="goo cx"><svg class="g" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Se connecter avec Google</span></button><button class="alt" id="abN">Plus tard</button></div></div>
 
 <section id="start" hidden>
@@ -88,7 +91,8 @@
 <section id="v-journal" hidden>
   <h2>Ton journal</h2>
   <div id="stats"></div>
-  <button class="alt plein" id="biV">Bilan de la semaine</button>
+  <div id="pv"></div>
+  <div class="duo"><button class="alt plein" id="biV">Bilan de la semaine</button><button class="alt plein" id="cnO">Carnet de route</button></div>
   <div id="mon"><h3 id="mT"></h3><button id="mP" aria-label="Mois précédent">‹</button><button id="mN" aria-label="Mois suivant">›</button></div>
   <div id="cal"></div>
   <p class="mute" style="margin:10px 0 28px">Touche un jour passé pour corriger un oubli.</p>
@@ -114,20 +118,21 @@
   <div class="set"><div><p>Jokers par mois</p><p class="mute">Malade ou en déplacement : un joker t'évite de redescendre.</p></div><b class="fixe num" id="rJok"></b></div>
   <p class="mute" style="padding:10px 0 4px">Le minimum et les jokers sont choisis au départ, puis bloqués. Pour les changer, il faut repartir du niveau 0.</p>
   <div class="set" style="display:block"><p>Jours de repos</p><p class="mute">Deux par semaine au maximum. Tu ne redescends pas ces jours-là, mais tu peux quand même avancer. Un changement commence le lundi suivant.</p><div class="wk repos"></div><p id="rNote" hidden>Ton nouveau choix commence lundi.</p></div>
+  <div class="set" style="display:block" id="vac"><p>Mode vacances</p><p class="mute">Vacances, maladie, déplacement : la route se met en pause et tu ne redescends pas. Si tu fais tes objectifs, tu montes quand même. 15 jours par an au maximum, à poser au moins la veille.</p><ul id="vaL"></ul><p id="vaR"></p><button type="button" class="alt plein" id="vaA">Poser des vacances</button></div>
   <h3 style="margin-top:28px">Changer ma partie</h3>
   <div class="set"><div><p>Mon grimpeur</p><p class="mute">Change son visage et sa tenue quand tu veux. Le reste est dans la boutique, et ton campement dans « Mon camp ».</p></div><button class="alt" id="mien">Modifier</button></div>
   <div class="set"><div><p>Refaire mes objectifs</p><p class="mute">Tu gardes ton XP, ta route et tes succès.</p></div><button class="alt" id="refaire">Refaire</button></div>
   <div class="set"><div><p>Tout recommencer à zéro</p><p class="mute">Tout est effacé et tu reviens à la première configuration.</p></div><button class="go" id="raz">Tout effacer</button></div>
   <h3 style="margin-top:28px">Comment ça marche</h3>
   <button class="alt plein" id="tuR" style="margin-top:14px">Revoir le petit tour</button>
-  <ul id="how"><li>Chaque journée où tu atteins ton minimum te fait monter d'une étape sur la route.</li><li>Une journée ratée te ramène au dernier camp. Il y en a un tous les 10 jours.</li><li>Tu pars de la prairie et le sommet est au jour 120. Le décor change tous les 30 jours : la prairie, la forêt, les rochers, puis les neiges. Et le sommet n'est pas la fin.</li><li>Chaque objectif fait rapporte de l'XP, et l'XP ne se perd jamais. Le niveau 1 demande 100 XP, puis chaque niveau en demande 25 de plus.</li><li id="reP"></li><li>Un objectif avec une durée, comme « Lire 30 minutes », a un chrono : lance-le depuis ta liste, et l'objectif se coche tout seul à la fin.</li><li>S'il y a moins d'objectifs prévus que ton minimum, c'est le nombre prévu qui compte. Tu peux remplacer un objectif, mais pas en enlever un si ça te fait passer sous ton minimum.</li><li>Le premier jour, tu ne risques rien.</li><li>Une addiction se valide toute seule chaque jour où tu ne craques pas. Elle a son propre compteur, rapporte 20 XP par jour et un bonus à chaque palier. Si tu craques, seul ce compteur repart à 0. Elle ne compte pas dans ton minimum.</li></ul>
+  <ul id="how"><li>Chaque journée où tu atteins ton minimum te fait monter d'une étape sur la route.</li><li>Une journée ratée te ramène au dernier camp. Il y en a un tous les 10 jours.</li><li>Tu pars de la prairie et le sommet est au jour 120. Le décor change tous les 30 jours : la prairie, la forêt, les rochers, puis les neiges. Et le sommet n'est pas la fin.</li><li>Chaque objectif fait rapporte de l'XP, et l'XP ne se perd jamais. Le niveau 1 demande 100 XP, puis chaque niveau en demande 25 de plus.</li><li id="reP"></li><li>Un objectif avec une durée, comme « Lire 30 minutes », a un chrono : lance-le depuis ta liste, et l'objectif se coche tout seul à la fin.</li><li>S'il y a moins d'objectifs prévus que ton minimum, c'est le nombre prévu qui compte. Tu peux remplacer un objectif, mais pas en enlever un si ça te fait passer sous ton minimum.</li><li>Le premier jour, tu ne risques rien.</li><li>Une addiction se valide toute seule chaque jour où tu ne craques pas. Elle a son propre compteur, rapporte 20 XP par jour et un bonus à chaque palier. Si tu craques, seul ce compteur repart à 0. Elle ne compte pas dans ton minimum. Indique ce qu'elle te coûtait par jour pour voir l'argent économisé.</li><li>Quand tu rates une journée, le jeu te demande ce qui a coincé. Ton bilan du dimanche te montre ce qui revient le plus et comment l'éviter.</li><li>À chaque camp, écris une phrase dans ton carnet de route, avec une photo si tu veux. Il reste sur cet appareil, et tu le relis au sommet.</li><li>Le bouton du haut-parleur, sur la route, active l'ambiance sonore : le vent, les oiseaux, la pluie de la jungle, le feu de camp le soir.</li></ul>
   <div id="save"><h3>Ta sauvegarde</h3>
     <div id="cOff"><p class="mute">Ta partie est enregistrée uniquement sur cet appareil. Connecte-toi pour la garder aussi en ligne et la retrouver sur tes autres appareils.</p><p id="cPb" class="pb" hidden></p><div class="acts"><button type="button" class="goo cx"><svg class="g" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Se connecter avec Google</span></button></div></div>
     <div id="cOn" hidden><p><b id="cMail"></b></p><p class="mute" id="cEtat" role="status"></p><div class="acts"><button class="alt" id="cOut">Se déconnecter</button><button class="alt" id="cDel">Supprimer mon compte</button></div></div>
     <p class="mute" style="margin-top:20px">Tu peux aussi garder une copie de ta partie dans un fichier.</p>
     <div class="acts"><button class="alt" id="exp">Télécharger une copie</button><button class="alt imp" id="imp2">Restaurer un fichier</button></div>
   </div>
-  <p id="ver" class="mute"><a href="confidentialite.html">Confidentialité</a> · Version 4.4</p>
+  <p id="ver" class="mute"><a href="confidentialite.html">Confidentialité</a> · Version 4.5</p>
 </section>
 
 <nav id="nav" hidden><button data-v="jour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.500 11.500L12 4l8.500 7.500M6 9.500V20h12V9.500M10 20v-5.500h4V20"/></svg>Accueil</button><button data-v="journal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 6h15v14h-15zM4.500 10.500h15M8.500 3.500v4M15.500 3.500v4"/></svg>Journal</button><button data-v="succes"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="5.500"/><path d="M8.800 13.800L7.500 21l4.500-2.500 4.500 2.500-1.300-7.200"/></svg>Succès<i id="sN" role="img" hidden></i></button><button data-v="boutique"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8.500h14l1 12H4zM8.500 11V7a3.500 3.500 0 0 1 7 0v4"/></svg>Boutique</button><button data-v="regles"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="17" r="2"/></svg>Règles</button></nav>
@@ -137,6 +142,7 @@
 <dialog id="dlg" aria-labelledby="dT"><form id="f">
   <h2 id="dT" tabindex="-1" autofocus></h2>
   <div><label class="l" for="fN" id="fNl"></label><input type="text" id="fN" maxlength="80" autocomplete="off" ></div>
+  <div id="fPz" hidden><label class="l" for="fP">Ce que ça te coûtait par jour, en euros</label><input type="number" id="fP" min="0" max="1000" step="0.01" inputmode="decimal" placeholder="Facultatif, par exemple 12"><p class="mute" style="margin-top:6px">Pour voir l'argent que tu économises chaque jour où tu tiens.</p></div>
   <p id="fH" class="mute" hidden>Mets un nom discret si tu préfères : il s'affiche sur ton écran d'accueil, et il est enregistré en ligne si tu te connectes avec Google.</p>
   <fieldset id="fBz"><legend>Un bonus tous les</legend><div class="opt" id="fB"></div></fieldset>
   <fieldset id="fWz"><legend>Fréquence</legend><div class="opt" id="fW"></div><div class="wk" id="fD"></div></fieldset>
@@ -149,10 +155,10 @@
   <div class="row"><button type="button" class="alt" id="fDel">Supprimer</button><button type="button" class="alt" id="fX0">Annuler</button><button class="go" id="fOk">Enregistrer</button></div>
 </form></dialog>
 <dialog id="dSc" aria-labelledby="suN"><div id="suF"></div><div class="row"><button class="go" id="suX">Fermer</button></div></dialog>
-<dialog id="dCa" aria-labelledby="caT"><div id="caV"><div id="caS"></div><canvas id="caM" aria-hidden="true"></canvas><div id="caH"><h2 id="caT" tabindex="-1" autofocus>Mon camp</h2><p id="caP"></p></div><button id="caN"></button></div><div id="caB"><p id="caI"></p><div id="caL"></div></div><div class="row"><button class="go" id="caX">Retour à la route</button></div></dialog>
+<dialog id="dCa" aria-labelledby="caT"><div id="caV"><div id="caS"></div><canvas id="caM" aria-hidden="true"></canvas><div id="caH"><h2 id="caT" tabindex="-1" autofocus>Mon camp</h2><p id="caP"></p></div><button id="caN"></button></div><div id="caB"><p id="caI"></p><div id="caL"></div></div><div class="row"><button class="alt" id="caC">Mon carnet</button><button class="go" id="caX">Retour à la route</button></div></dialog>
 <dialog id="dBo" aria-labelledby="bqN"><div id="bqV"></div><h2 id="bqN" tabindex="-1" autofocus></h2><p class="mute" id="bqT"></p><p id="bqP"></p><div class="row"><button class="alt" id="bqX">Fermer</button><button class="go" id="bqY"></button></div></dialog>
 <dialog id="dLk" aria-labelledby="lkT"><h2 id="lkT" tabindex="-1" autofocus>Mon grimpeur</h2><div id="lkD"></div><div class="row"><button class="alt" id="lkN">Annuler</button><button class="go" id="lkY">Enregistrer</button></div></dialog>
-<dialog id="ask" aria-labelledby="aT"><h2 id="aT">Tout effacer ?</h2><p style="margin:12px 0 0">Ton niveau, ton XP, ta route, tes succès, tes pièces, tes achats, ton journal, tes objectifs et tes compteurs seront effacés pour de bon. Tu repars de la première configuration.</p><p id="aC" style="margin:10px 0 0"><b>Ta partie en ligne et celle de tes autres appareils seront effacées aussi.</b></p><div style="display:grid;gap:10px;margin-top:18px"><button class="alt" id="aN">Annuler</button><button class="alt" id="aE">Télécharger une copie avant</button><button class="go" id="aY">Tout effacer et recommencer</button></div></dialog>
+<dialog id="ask" aria-labelledby="aT"><h2 id="aT">Tout effacer ?</h2><p style="margin:12px 0 0">Ton niveau, ton XP, ta route, tes succès, tes pièces, tes achats, ton journal, tes objectifs, tes compteurs et ton carnet de route seront effacés pour de bon. Tu repars de la première configuration.</p><p id="aC" style="margin:10px 0 0"><b>Ta partie en ligne et celle de tes autres appareils seront effacées aussi.</b></p><div style="display:grid;gap:10px;margin-top:18px"><button class="alt" id="aN">Annuler</button><button class="alt" id="aE">Télécharger une copie avant</button><button class="go" id="aY">Tout effacer et recommencer</button></div></dialog>
 <dialog id="dTu" aria-labelledby="tuT"><div id="tuF"></div><div id="tuB"><p id="tuN" role="img"></p><h2 id="tuT" tabindex="-1"></h2><p id="tuP"></p><div class="row"><button class="alt nu" id="tuX">Passer</button><button class="go" id="tuS">Suivant</button></div></div></dialog>
 <dialog id="dCh" aria-labelledby="chN"><p id="chC"></p><h2 id="chN" tabindex="-1" autofocus></h2>
   <div id="chR"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54"/><circle id="chA" cx="60" cy="60" r="54" pathLength="100"/></svg><div><b id="chT" class="num" role="timer"></b><span id="chS"></span></div></div>
@@ -168,29 +174,35 @@
 <dialog id="dCf" aria-labelledby="cfT"><h2 id="cfT"></h2><p id="cfP" style="margin:12px 0 0"></p><div class="pile"><button class="go big" id="cfLa"></button><button class="alt big" id="cfIci"></button><button class="alt nu" id="cfNo">Annuler et me déconnecter</button></div></dialog>
 <dialog id="dQu" aria-labelledby="quT"><h2 id="quT">Se déconnecter ?</h2><p style="margin:12px 0 0">Ta partie reste en ligne et sera retirée de cet appareil. Reconnecte-toi quand tu veux pour la retrouver.</p><p id="quE" class="pb" role="alert" hidden></p><div class="pile"><button class="go" id="quGo">Me déconnecter</button><button class="alt nu" id="quNo">Annuler</button></div></dialog>
 <dialog id="dSu" aria-labelledby="suT"><h2 id="suT">Supprimer ton compte ?</h2><p style="margin:12px 0 0">Ton compte et ta partie en ligne seront effacés définitivement. La partie de cet appareil reste là, tu pourras continuer sans compte. Google peut te demander de te reconnecter pour confirmer.</p><p id="suE" class="pb" role="alert" hidden></p><div class="pile"><button class="go" id="suGo">Supprimer définitivement</button><button class="alt nu" id="suNo">Garder mon compte</button></div></dialog>
+<dialog id="dVa" aria-labelledby="vaT"><form id="vaX"><h2 id="vaT" tabindex="-1">Poser des vacances</h2><p class="mute">Pendant ces jours, tu ne redescends pas. Ils sont décomptés même si tu reviens plus tôt, sauf ceux pas encore commencés.</p><div class="duo"><label>Du<input type="date" id="vaD" required></label><label>Au<input type="date" id="vaF" required></label></div><p id="vaI" role="status"></p><p id="vaE" class="pb" role="alert" hidden></p><div class="row"><button type="button" class="alt" id="vaN">Annuler</button><button class="go" id="vaY">Valider</button></div></form></dialog>
+<dialog id="dCn" aria-labelledby="cnT"><h2 id="cnT" tabindex="-1" autofocus>Mon carnet de route</h2><p id="cnI" class="mute"></p>
+  <form id="cnF" hidden><h3 id="cnQ"></h3><label class="sr" for="cnX">Ce qui a changé</label><textarea id="cnX" maxlength="300" rows="4"></textarea><div id="cnPh"></div><div class="duo"><button type="button" class="alt" id="cnP">Ajouter une photo</button><button class="go" id="cnOk">Enregistrer</button></div></form>
+  <button type="button" class="alt plein" id="cnW" hidden></button><ol id="cnL"></ol><div class="row"><button class="go" id="cnZ">Fermer</button></div></dialog>
 <div id="toast" role="status"><span></span><button hidden>Annuler</button></div>
 
 <input type="file" id="file" accept=".json,application/json" hidden>
+<input type="file" id="cnFile" accept="image/*" hidden>
 <noscript>Ce jeu a besoin de JavaScript pour fonctionner.</noscript>
-<script src="route.js?v=4.4"></script>
-<script src="montagnes.js?v=4.4"></script>
-<script src="meteo.js?v=4.4"></script>
-<script src="grimpeur.js?v=4.4"></script>
-<script src="vol.js?v=4.4"></script>
-<script src="camp.js?v=4.4"></script>
-<script src="boutique.js?v=4.4"></script>
-<script src="app.js?v=4.4"></script>
+<script src="route.js?v=4.5"></script>
+<script src="montagnes.js?v=4.5"></script>
+<script src="meteo.js?v=4.5"></script>
+<script src="grimpeur.js?v=4.5"></script>
+<script src="vol.js?v=4.5"></script>
+<script src="camp.js?v=4.5"></script>
+<script src="boutique.js?v=4.5"></script>
+<script src="ambiance.js?v=4.5"></script>
+<script src="app.js?v=4.5"></script>
 <script>
 /* Pendant une mise en ligne, le navigateur peut recevoir un mélange d'anciens et de nouveaux fichiers : on recharge jusqu'à ce qu'ils aillent ensemble. */
 (()=>{
   const e=document.documentElement,v=e.dataset.version,css=getComputedStyle(e).getPropertyValue('--version').replace(/["'\s]/g,'');
   let n=0;try{n=+sessionStorage.getItem('ascension.maj')||0}catch{n=99}
   const noter=x=>{try{x?sessionStorage.setItem('ascension.maj',x):sessionStorage.removeItem('ascension.maj')}catch{}};
-  if(css===v&&['vApp','vRoute','vMontagnes','vMeteo','vGrimpeur','vVol','vCamp','vBoutique'].every(x=>window[x]===v))return noter(0);
+  if(css===v&&['vApp','vRoute','vMontagnes','vMeteo','vGrimpeur','vVol','vCamp','vBoutique','vAmbiance'].every(x=>window[x]===v))return noter(0);
   document.body.className='';const t=document.getElementById('xpL');
   if(n>=10){noter(0);t.textContent='Mise à jour en cours : rouvre le jeu dans quelques minutes.';return}
   noter(n+1);t.textContent='Mise à jour en cours…';
-  setTimeout(()=>Promise.allSettled(['./','style.css?v='+v,'route.js?v='+v,'montagnes.js?v='+v,'meteo.js?v='+v,'grimpeur.js?v='+v,'vol.js?v='+v,'camp.js?v='+v,'boutique.js?v='+v,'app.js?v='+v].map(f=>fetch(f,{cache:'reload'}))).then(()=>location.reload()),n?5000:1000);
+  setTimeout(()=>Promise.allSettled(['./','style.css?v='+v,'route.js?v='+v,'montagnes.js?v='+v,'meteo.js?v='+v,'grimpeur.js?v='+v,'vol.js?v='+v,'camp.js?v='+v,'boutique.js?v='+v,'ambiance.js?v='+v,'app.js?v='+v].map(f=>fetch(f,{cache:'reload'}))).then(()=>location.reload()),n?5000:1000);
 })();
 </script>
 </body>

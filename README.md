@@ -16,6 +16,7 @@ C'est un site statique. Par défaut, chaque partie reste sur l'appareil du joueu
 | `vol.js` | L'envol en parapente vers la montagne suivante |
 | `camp.js` | Le campement : abris (`ABRIS`), déco et un arrière-plan par décor (`LIEUX`), de jour et de nuit |
 | `boutique.js` | La boutique : ce que rapportent les pièces (`GAINS`), les articles et leurs prix (`RAYONS`) |
+| `ambiance.js` | L'ambiance sonore (vent, pluie, oiseaux, grillons, feu), fabriquée par le navigateur. `ambiance()` dans `app.js` choisit les sons selon l'endroit ; le choix est gardé dans `ascension.son` |
 | `style.css` | Couleurs, polices et mise en page |
 | `app.js` | Les règles du jeu, l'affichage et la sauvegarde |
 | `src/nuage.js` | La connexion Google et la sauvegarde en ligne (Firebase) |
@@ -41,6 +42,11 @@ C'est un site statique. Par défaut, chaque partie reste sur l'appareil du joueu
 - « J'ai envie de craquer » : `tenir()` lance la pause (`PAUSE`, `ASSEZ`). Une envie passée est notée dans `count['env-…']` du jour.
 - Le chrono : `duree()` donne la durée d'un objectif (champ `temps`, sinon devinée dans le nom par `devine()`). L'état du chrono en cours est gardé dans `ascension.chrono` sur l'appareil ; `terminer()` coche l'objectif.
 - Le bilan de la semaine : `semaine()` calcule, `drawBil()` affiche, `alleger()` propose.
+- Le mode vacances : `cfg.vac` (`[{from, to}]`). Ces jours-là sont « libres » dans `compute` : on ne redescend pas, mais on peut monter. `VAC_MAX` jours par année civile, posés au plus tôt pour le lendemain (`vacOk`). Comme tout `cfg`, la dernière modification gagne entre deux appareils.
+- Pourquoi j'ai raté : la raison est dans `days[jour].w` (codes de `POURQUOI`, `x` si la question est passée), fusionnée case par case comme le joker (clé `?` dans `k`). `causes()` les compte pour le bilan, `CONSEIL` donne le conseil.
+- L'argent économisé : champ `cout` d'une addiction (euros par jour), multiplié par les jours tenus. `OFFRIR` : les équivalences.
+- L'arrivée prévue au sommet : `arrivee()`, au rythme réel des 28 derniers jours, descentes comprises.
+- Le carnet de route : seulement sur l'appareil, dans `ascension.carnet` (textes, rattachés à la partie par `gid` et `start`) et dans IndexedDB `ascension/photos` (photos réduites à 1280 px). Il est effacé par « Tout effacer » ; la copie en fichier en garde les textes.
 - `B` dans `route.js` : les quatre décors, trente jours chacun. `ZONES` : ce qu'on pose dans chaque tranche de dix jours.
 - `lieu()` dans `app.js` dit sur quelle montagne dessiner un jour. Le passage au jour suivant un sommet lance `senvoler()`.
 - Après le jour 480, les jours continuent de compter mais le grimpeur reste au dernier sommet.

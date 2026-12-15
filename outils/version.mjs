@@ -13,6 +13,7 @@ const regles = {
   'vol.js': [[`vVol='${N}'`, `vVol='${v}'`]],
   'camp.js': [[`vCamp='${N}'`, `vCamp='${v}'`]],
   'boutique.js': [[`vBoutique='${N}'`, `vBoutique='${v}'`]],
+  'ambiance.js': [[`vAmbiance='${N}'`, `vAmbiance='${v}'`]],
   'app.js': [[`vApp='${N}'`, `vApp='${v}'`]],
   'sw.js': [[`'ascension-${N}'`, `'ascension-${v}'`]],
 };
