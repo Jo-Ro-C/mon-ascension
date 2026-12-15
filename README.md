@@ -37,6 +37,9 @@ C'est un site statique. Par défaut, chaque partie reste sur l'appareil du joueu
 - `succes` : les succès et leurs niveaux (paliers). Ils sont recalculés depuis le journal, rien n'est enregistré à part. Ajouter une ligne suffit pour en créer un.
 - Les pièces : `gagne()` les recalcule depuis le journal (`GAINS` dans `boutique.js`) et `solde()` retire les achats. Seuls les achats sont enregistrés, dans `cfg.achats` ; `fusion()` garde ceux des deux appareils. Baisser un gain peut donc faire passer un joueur sous zéro (affiché 0).
 - Un article de la boutique est une case de la tenue (`o`, `g`, `r`, `c`, `t`, `w`, `e`, `f`, `l`, `n`, `d`, ou un couvre-chef `k` à partir de 6). `porte()` enlève de l'affichage ce que le joueur ne possède pas. Pour en ajouter un : un dessin en fin de liste, puis une ligne dans `RAYONS`.
+- Les jours de repos : `REPOS` par semaine au plus, et un changement commence le lundi suivant (`setRule`). `sousMin()` refuse de supprimer ou d'espacer un objectif si un jour passe sous le minimum demandé.
+- « J'ai envie de craquer » : `tenir()` lance la pause (`PAUSE`, `ASSEZ`). Une envie passée est notée dans `count['env-…']` du jour.
+- Le bilan de la semaine : `semaine()` calcule, `drawBil()` affiche, `alleger()` propose.
 - `B` dans `route.js` : les quatre décors, trente jours chacun. `ZONES` : ce qu'on pose dans chaque tranche de dix jours.
 - `lieu()` dans `app.js` dit sur quelle montagne dessiner un jour. Le passage au jour suivant un sommet lance `senvoler()`.
 - Après le jour 480, les jours continuent de compter mais le grimpeur reste au dernier sommet.

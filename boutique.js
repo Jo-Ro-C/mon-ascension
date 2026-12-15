@@ -3,9 +3,9 @@
    Un article : [k, v, nom, prix, texte]. k et v sont la case de la tenue (cfg.look) et sa valeur dans Grimpeur.LISTES ; l'id est k suivi de v : ne jamais changer ceux qui existent.
    Le prix 0 est réservé à ce que tout le monde a déjà.
    À la place du prix, {med, quoi, des} : l'article ne s'achète pas, il est donné avec la médaille med (« id:niveau ») ; il reste secret avant le jour des. */
-window.vBoutique='4.1';
+window.vBoutique='4.2';
 const Boutique=(()=>{
-  const GAINS={jour:10,camp:50,medaille:25,sommet:300};
+  const GAINS={jour:10,camp:50,medaille:25,sommet:300,envie:5};
   const RAYONS=[
    ['Compagnons',"Il te suit sur toute la route.",[
     ['c',1,'Chien',400,'Fidèle, même les jours de pluie.'],['c',2,'Chat',400,'Il suit, mais c\'est lui qui décide.'],['c',4,'Chouette',600,'Elle vole à côté de toi.'],['c',3,'Renard',700,'Il connaît tous les raccourcis.'],['c',5,'Pingouin',900,'Il attend les neiges avec impatience.'],
