@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" data-version="2.0.1">
 <head>
 <meta charset="utf-8">
 <title>Mon ascension</title>
@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icone.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icone-180.png">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2.0.1">
 </head>
 <body>
 <div id="app">
@@ -83,7 +83,7 @@
     <p class="mute" style="margin-top:20px">Tu peux aussi garder une copie de ta partie dans un fichier.</p>
     <div class="acts"><button class="alt" id="exp">Télécharger une copie</button><button class="alt imp" id="imp2">Restaurer un fichier</button></div>
   </div>
-  <p id="ver" class="mute"><a href="confidentialite.html">Confidentialité</a> · Version 2.0</p>
+  <p id="ver" class="mute"><a href="confidentialite.html">Confidentialité</a> · Version 2.0.1</p>
 </section>
 
 <nav id="nav" hidden><button data-v="jour">Aujourd'hui</button><button data-v="journal">Journal</button><button data-v="succes">Succès<i id="sN" role="img" hidden></i></button><button data-v="regles">Règles</button></nav>
@@ -110,7 +110,20 @@
 
 <input type="file" id="file" accept=".json,application/json" hidden>
 <noscript>Ce jeu a besoin de JavaScript pour fonctionner.</noscript>
-<script src="route.js"></script>
-<script src="app.js"></script>
+<script src="route.js?v=2.0.1"></script>
+<script src="app.js?v=2.0.1"></script>
+<script>
+/* Pendant une mise en ligne, le navigateur peut recevoir un mélange d'anciens et de nouveaux fichiers : on recharge jusqu'à ce qu'ils aillent ensemble. */
+(()=>{
+  const e=document.documentElement,v=e.dataset.version,css=getComputedStyle(e).getPropertyValue('--version').replace(/["'\s]/g,'');
+  let n=0;try{n=+sessionStorage.getItem('ascension.maj')||0}catch{n=99}
+  const noter=x=>{try{x?sessionStorage.setItem('ascension.maj',x):sessionStorage.removeItem('ascension.maj')}catch{}};
+  if(window.vApp===v&&window.vRoute===v&&css===v)return noter(0);
+  const t=document.getElementById('xpL');
+  if(n>=10){noter(0);t.textContent='Mise à jour en cours : rouvre le jeu dans quelques minutes.';return}
+  noter(n+1);t.textContent='Mise à jour en cours…';
+  setTimeout(()=>Promise.allSettled(['./','style.css?v='+v,'route.js?v='+v,'app.js?v='+v].map(f=>fetch(f,{cache:'reload'}))).then(()=>location.reload()),n?5000:1000);
+})();
+</script>
 </body>
 </html>

@@ -36,7 +36,8 @@ Les réglages de départ (2 jokers par mois) sont dans `$('begin').onclick`, le 
 
 - Les parties des joueurs sont dans `localStorage`, sous la clé `ascension.v1`. Ne pas renommer cette clé ni changer le format sans convertir l'ancien dans `clean()` : sinon les joueurs perdent leur progression.
 - Les XP, la position et les succès ne sont pas stockés : `compute()` les recalcule à partir du journal. Une règle modifiée dans le code change donc aussi le passé des joueurs.
-- Si un fichier est ajouté ou renommé, mettre à jour `FICHIERS` et `VERSION` dans `sw.js`.
+- Avant chaque mise en ligne, lancer `node outils/version.mjs 2.0.2` (avec le nouveau numéro). Si les fichiers reçus n'ont pas tous le même numéro, la page se recharge toute seule.
+- Si un fichier est ajouté ou renommé, mettre à jour `FICHIERS` dans `sw.js`.
 
 ## La sauvegarde en ligne
 

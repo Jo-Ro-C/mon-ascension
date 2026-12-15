@@ -1,5 +1,6 @@
 /* La route sans fin : dessin des décors (dix jours chacun), du chemin et des étapes.
    Pour ajouter un décor, ajouter une entrée à Z et adapter le nombre 10 de « % 10 ». Lumière à gauche, ombre à droite. */
+window.vRoute='2.0.1';
 const Route=(()=>{
 const P=(d,f,x='')=>`<path d="${d}" fill="${f}" ${x}/>`,C=(x,y,r,f,o='')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${o}/>`,L=(d,s,w,x='')=>`<path d="${d}" fill="none" stroke="${s}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${x}/>`;
 const G=(x,y,s,c)=>`<g transform="translate(${x} ${y}) scale(${s})">${c}</g>`,E=(x,y,a,b,f,o='')=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${f}" ${o}/>`;

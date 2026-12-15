@@ -1,7 +1,7 @@
 /* Rend le jeu utilisable sans internet.
    En ligne : la dernière version publiée est toujours chargée. Hors ligne : la dernière copie connue.
-   Changer VERSION quand la liste FICHIERS change. */
-const VERSION = 'ascension-3';
+   VERSION est mis à jour par outils/version.mjs. */
+const VERSION = 'ascension-2.0.1';
 const FICHIERS = ['./', 'style.css', 'route.js', 'app.js', 'vendor/nuage.js', 'confidentialite.html', 'manifest.webmanifest', 'fonts/lilita-one.woff2', 'fonts/figtree.woff2', 'icons/icone.svg', 'icons/icone-192.png'];
 
 self.addEventListener('install', e => {
@@ -19,7 +19,7 @@ self.addEventListener('fetch', e => {
     if (/\/(fonts|icons)\//.test(u.pathname)) { const m = await copie(); if (m) return m; }
     try {
       const rep = await fetch(r, { cache: 'no-cache' });
-      if (rep.ok) cache.put(r, rep.clone());
+      if (rep.ok) cache.put(u.origin + u.pathname, rep.clone());
       return rep;
     } catch (err) {
       const m = await copie();
