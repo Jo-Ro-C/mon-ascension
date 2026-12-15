@@ -146,7 +146,7 @@ function drawDay(){
   const list=tous.filter(q=>!tabJ||q.cat===tabJ),foyer=document.activeElement?.closest?.('#tabs button')?.dataset.c;
   $('tabs').innerHTML=['',...Object.keys(CAT)].map(c=>{const l=tous.filter(q=>!c||q.cat===c);return onglet(c,c?CAT[c][0]:'Tout',l.length?`${l.filter(q=>done[q.id]).length}/${l.length}`:'–',c===tabJ)}).join('');if(foyer!==undefined)$('tabs').querySelector(`[data-c="${foyer}"]`).focus();
   $('none').textContent=tabJ?`Aucun objectif « ${CAT[tabJ][0]} » ce jour-là. Crée le tien avec le bouton ci-dessous.`:"Aucun objectif prévu ce jour-là. Ajoutes-en un pour gagner de l'XP.";
-  $('none').hidden=!!list.length;const keep=new Set(list.map(q=>q.id));
+  $('none').hidden=!!list.length;const ail=tabJ?[]:quests.filter(q=>active(q,cur)&&!sch(q,cur).once&&!planned(q,cur)&&!done[q.id]);$('ail').hidden=!ail.length;$('ail').textContent=ail.length>1?`${ail.length} autres objectifs sont prévus d'autres jours.`:"1 autre objectif est prévu un autre jour.";const keep=new Set(list.map(q=>q.id));
   for(const[id,r]of rows)if(!keep.has(id)){r.remove();rows.delete(id)}
   list.forEach((q,i)=>{
     let r=rows.get(q.id);
@@ -208,29 +208,32 @@ function compter(){
   $('preT').innerHTML=Object.keys(CAT).map(c=>{const n=pool.filter((p,i)=>p.cat===c&&chosen.has(i)).length;return onglet(c,CAT[c][0],n?pl(n,'choisi'):'aucun',c===tabC)}).join('');
   $('preN').textContent=chosen.size?`${pl(chosen.size,'objectif')} ${chosen.size>1?'choisis':'choisi'} en tout`:"Aucun objectif choisi pour l'instant";
 }
+const reglage=p=>p.n||p.q||p.s,frequence=q=>{const x=sch(q,today);return x.once?'Une seule fois':x.days.length===7?'Tous les jours':x.days.map(i=>WN[i].slice(0,3)).join(', ')};
 function panneau(){
-  $('pre').innerHTML=pool.map((p,i)=>p.cat!==tabC?'':`<li><button type="button" id="pre${i}" data-i="${i}" aria-pressed="${chosen.has(i)}">${icon(p.cat)}<span><b>${esc(p.name)}</b><span class="mute">+${Number(p.xp)} XP${p.n?' · créé par toi':''}</span></span></button></li>`).join('');
+  $('pre').innerHTML=pool.map((p,i)=>p.cat!==tabC?'':`<li><button type="button" id="pre${i}" data-i="${i}" aria-pressed="${chosen.has(i)}">${icon(p.cat)}<span><b>${esc(reglage(p).name)}</b><span class="mute">+${Number(reglage(p).xp)} XP${chosen.has(i)?' · '+frequence(reglage(p)):''}</span></span></button></li>`).join('');
   $('preA').textContent=`Créer mon objectif ${{corps:'sport',projet:'travail',esprit:'esprit',vie:'quotidien'}[tabC]}`;compter();
 }
 $('preT').onclick=e=>{const b=e.target.closest('button');if(!b)return;tabC=b.dataset.c;panneau();$('preT').querySelector(`[data-c=${tabC}]`).focus()};
-$('preA').onclick=()=>edit(null,tabC);
+$('preA').onclick=()=>edit(null,tabC,-1);
 function chooser(mode){ /* '' : première partie, 'keep' : garde l'XP, 'zero' : repart du niveau 0 */
   picking=mode;
   const mine=mode?quests.filter(q=>active(q,today)&&!(sch(q,today).once&&Object.keys(days).some(d=>d>=cfg.start&&days[d].done?.[q.id]))):[];
-  pool=mine.map(q=>({q,name:q.name,cat:q.cat,xp:q.xp})).concat(PRE.filter(p=>!mine.some(q=>same(q.name,p[0]))).map(p=>({p,name:p[0],cat:p[1],xp:p[2]})));
-  chosen=new Set(mode?mine.map((_,i)=>i):[0,1,2]);
-  if(mode){draft={min:pick(cfg.rules,today).min};$('sT').textContent='Rechoisis tes objectifs';$('sS').textContent=mine.length?'Tes objectifs actuels sont déjà cochés. Décoche ceux que tu ne veux plus et ajoute ceux qui te tentent.':'Coche ceux qui te tentent, tu pourras les modifier et en ajouter ensuite.'}
+  /* q : objectif existant, s : proposition, n : réglages choisis ici, appliqués à la validation */
+  const prop=([name,c,xp,goal,unit,step])=>({name,cat:c,xp,...(goal?{goal,unit,step}:{}),from:today,sched:[{from:today,days:ALL}]});
+  pool=mine.map(q=>({q,name:q.name,cat:q.cat})).concat(PRE.filter(p=>!mine.some(q=>same(q.name,p[0]))).map(p=>({s:prop(p),name:p[0],cat:p[1]})));
+  chosen=new Set(mine.map((_,i)=>i));
+  if(mode){draft={min:pick(cfg.rules,today).min};$('sT').textContent='Rechoisis tes objectifs';$('sS').textContent=mine.length?'Tes objectifs actuels sont déjà choisis. Touche un objectif pour régler sa fréquence, le retirer ou en ajouter un.':'Touche un objectif pour le choisir et régler sa fréquence.'}
   $('begin').textContent=mode==='keep'?'Valider mes objectifs':mode==='zero'?'Valider et repartir du niveau 0':"Commencer l'ascension";$('back').hidden=!mode;
   tabC=Object.keys(CAT)[0];panneau();
 }
 chooser('');
-$('pre').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;chosen.has(i)?chosen.delete(i):chosen.add(i);b.setAttribute('aria-pressed',chosen.has(i));compter()};
+$('pre').onclick=e=>{const b=e.target.closest('button');if(b)edit(null,tabC,+b.dataset.i)};
 $('begin').onclick=()=>{
-  if(!ok())return;const mode=picking,min=draft.min;let t=Date.now();
+  if(!ok())return;if(!chosen.size)return toast("Choisis au moins un objectif, ou crée le tien.");const mode=picking,min=draft.min;let t=Date.now();
   pool.forEach((p,i)=>{const on=chosen.has(i);
     if(p.q&&!on){const live=quests.find(q=>q.id===p.q.id);if(!live)return;const n={...live,end:today};quests=quests.map(q=>q.id===n.id?n:q)}
-    if(p.n&&on)quests=[...quests,{...p.n,from:today,plan:today,sched:[{...p.n.sched[0],from:today}],ts:t++}];
-    if(p.p&&on){const[name,cat,xp,goal,unit,step]=p.p,n={id:uid()+i,name,cat,xp,...(goal?{goal,unit,step}:{}),from:today,plan:today,sched:[{from:today,days:ALL}],ts:t++};quests=[...quests,n]}});
+    if(p.q&&on&&p.n)quests=quests.map(q=>q.id===p.q.id?p.n:q);
+    if(!p.q&&on)quests=[...quests,{...p.n,from:today,plan:today,sched:[{...p.n.sched[0],from:today}],ts:t++}]});
   picking='';
   if(mode==='zero'){quests=quests.filter(q=>!q.end||q.end>today);days={}}
   if(mode==='keep'){if(min!==rule().min)setRule({min});else save()}
@@ -247,10 +250,11 @@ function form(){
   opts('fC',Object.entries(CAT).map(([k,c])=>[k,c[0]]),'cat');opts('fX',XP.map(([x,n])=>[x,n,`+${x} XP`]),'xp');opts('fW',[['all','Tous les jours'],['some','Certains jours'],['once','Une seule fois']],'when');opts('fT',[['tick','À cocher'],['count','Avec un compteur']],'type');
   $('fD').hidden=E.when!=='some';$('fD').innerHTML=WK.map((w,i)=>`<button type="button" data-i="${i}" aria-label="${WN[i]}" aria-pressed="${E.days.includes(i)}">${w}</button>`).join('');$('fQ').hidden=E.type!=='count';
 }
-function edit(q,cat_){
-  if(!ok())return;const s=q&&sch(q,today);
-  E=q?{q,cat:q.cat,xp:q.xp,when:s.once?'once':s.days.length===7?'all':'some',days:[...s.days],type:q.goal?'count':'tick'}:{cat:cat_||'corps',libre:!cfg||!!picking,xp:20,when:'all',days:[0,1,2,3,4],type:'tick'};
-  $('dT').textContent=q?"Modifier l'objectif":'Nouvel objectif';$('fN').value=q?.name||'';$('fG').value=q?.goal||50;$('fU').value=q?.unit||'';$('fS').value=q?.step||10;$('fE').hidden=true;$('fDel').hidden=!q;$('fDel').textContent='Supprimer';form();$('dlg').showModal();$('dlg').scrollTop=0;if(!q)$('fN').focus();
+function edit(q,cat_,pi){ /* pi : place dans la liste à choisir (-1 pour une création), sinon objectif en cours de partie */
+  if(!ok())return;const libre=pi!==undefined,p=pi>=0?pool[pi]:null,src=p?reglage(p):q,s=src&&sch(src,today),pris=p&&chosen.has(pi);
+  E={q:p?p.q:q,libre,pi,...(src?{cat:src.cat,xp:src.xp,when:s.once?'once':s.days.length===7?'all':'some',days:s.days.length===7||!s.days.length?[0,1,2,3,4]:[...s.days],type:src.goal?'count':'tick'}:{cat:cat_||'corps',xp:20,when:'all',days:[0,1,2,3,4],type:'tick'})};
+  $('dT').textContent=!src?'Nouvel objectif':pris||!libre?"Modifier l'objectif":'Règle ton objectif';$('fOk').textContent=libre&&!pris?'Choisir cet objectif':'Enregistrer';
+  $('fCz').hidden=libre;$('fN').value=src?.name||'';$('fG').value=src?.goal||50;$('fU').value=src?.unit||'';$('fS').value=src?.step||10;$('fE').hidden=true;$('fDel').hidden=libre?!pris:!q;$('fDel').textContent=libre?'Retirer':'Supprimer';form();$('dlg').showModal();$('dlg').scrollTop=0;if(!src)$('fN').focus();
 }
 const refocus=(e,fn)=>{const b=e.target.closest('button');if(!b)return;const p=b.parentNode.id,i=[...b.parentNode.children].indexOf(b);fn(b);form();$(p).children[i]?.focus()};
 for(const[id,k]of[['fC','cat'],['fX','xp'],['fW','when'],['fT','type']])$(id).onclick=e=>refocus(e,b=>{E[k]=k==='xp'?+b.dataset.v:b.dataset.v});
@@ -262,11 +266,11 @@ $('f').onsubmit=e=>{
   const old=E.q,s={from:today,days:E.when==='some'?E.days:ALL,...(E.when==='once'?{once:true}:{})},q={id:old?.id||uid(),name,cat:E.cat,xp:E.xp,...(E.type==='count'?{goal,unit:$('fU').value.trim(),step}:{}),from:old?.from||(cur<today?cur:today),plan:old?(old.plan||old.from):today,ts:old?.ts||Date.now()};
   if(!old)s.from=q.from;const h=(old?.sched||[]).filter(x=>x.from!==s.from),last=h.at(-1);
   q.sched=last&&!!last.once===!!s.once&&last.days.join()===s.days.join()?h:[...h,s];
-  if(E.libre){pool.push({n:q,name,cat:q.cat,xp:q.xp});chosen.add(pool.length-1);tabC=q.cat;panneau();$('dlg').close();toast('Objectif créé et choisi');return}
+  if(E.libre){let i=E.pi;if(i<0)i=pool.push({cat:q.cat})-1;Object.assign(pool[i],{n:q,name});chosen.add(i);panneau();$('dlg').close();$('pre'+i)?.focus();return}
   if(!old&&tabJ)tabJ=q.cat;
   quests=quests.filter(x=>x.id!==q.id).concat(q).sort((a,b)=>a.ts-b.ts);save();$('dlg').close();draw();if(!old)toast('Objectif ajouté');
 };
-$('fDel').onclick=()=>{const b=$('fDel');if(b.textContent==='Supprimer'){b.textContent='Confirmer la suppression';return}if(!ok())return;const q=E.q,n={...q,end:today},set=v=>{quests=quests.map(x=>x.id===q.id?v:x);save();draw()};set(n);$('dlg').close();toast('Objectif supprimé',()=>set(q))};
+$('fDel').onclick=()=>{const b=$('fDel');if(E.libre){chosen.delete(E.pi);panneau();$('dlg').close();return}if(b.textContent==='Supprimer'){b.textContent='Confirmer la suppression';return}if(!ok())return;const q=E.q,n={...q,end:today},set=v=>{quests=quests.map(x=>x.id===q.id?v:x);save();draw()};set(n);$('dlg').close();toast('Objectif supprimé',()=>set(q))};
 document.querySelectorAll('.rst').forEach(b=>b.onclick=()=>{if(ok())$('ask').showModal()});$('aN').onclick=()=>$('ask').close();
 for(const[b,m]of[['aK','keep'],['aY','zero']])$(b).onclick=()=>{$('ask').close();if(!ok())return;chooser(m);draw();if(innerWidth<900)scrollTo({top:$('hero').offsetHeight});else up()};
 
