@@ -120,14 +120,16 @@ function zone(i,vaste,m=0){
   const gr=(id,a,c)=>`<linearGradient id="${id}${ID}" gradientUnits="userSpaceOnUse" x1="0" y1="${H}" x2="0" y2="0"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${c}"/></linearGradient>`;
   const fond=som?b.s[3]:`url(#so${ID})`;if(!som)def+=gr('so',b.s[r],b.s[r+1]);
   const plan=d=>P(d,fond);
-  if(i<11)o+=plan(`M-1000,-1H1400V${H+1}H-1000Z`);
+  if(i<11)o+=plan(`M-1000,-4H1400V${H+4}H-1000Z`);
   else{ /* autour de l'arête : la mer de nuages, vue d'en haut */
     const hz=som?330:0;
-    o+=P(`M-1000,-1H1400V${H+1}H-1000Z`,sm.mer);
+    o+=P(`M-1000,-4H1400V${H+4}H-1000Z`,sm.mer);
     if(som){def+=`<linearGradient id="az${m}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sm.ciel[0]}"/><stop offset="1" stop-color="${sm.ciel[1]}"/></linearGradient>`;o+=P(`M-1000,-1H1400V${hz+20}H-1000Z`,`url(#az${m})`)+C(332,150,30,sm.sol[1],'opacity=".5"')+C(332,150,21,sm.sol[0]);
       for(const[x,y,s]of[[-520,352,1.5],[-330,345,1.9],[-150,350,1.4],[20,350,1],[372,348,1.1],[560,350,1.7],[760,346,1.5],[930,352,1.9]])o+=G(x,y,s,sm.pic());
       o+=P('M60,360C96,330 112,300 138,272C150,258 158,262 168,246C182,222 190,204 204,202C218,204 226,226 240,244C250,258 262,256 272,272C296,302 318,332 352,360Z',sm.ombre,'class="suite"')}
     o+=mer(som?hz+12:-60,som?H+60:620,h,-640,1040,som?34:46,sm.nu);
+    /* ces nuages-là sont à cheval sur les deux dernières zones, pour cacher le raccord */
+    const hr=hasard(77+m);for(let x=-640;x<1040;x+=58)o+=G((x+hr()*24).toFixed(0),(Y(FIN*PAS)+22+hr()*26).toFixed(0),(1.25+hr()*.7).toFixed(2),S.nuage(sm.nu[0],sm.nu[1+Math.floor(hr()*3)]));
     if(som)o+=G(206,268,1,`<g class="suite">${C(0,3,21,'#2a1230','opacity=".22"')+C(0,0,21,'#ffc52e','stroke="#2a1230" stroke-width="3"')}<text y="9.5" font-family="Lilita One,Impact,sans-serif" font-size="27" text-anchor="middle" fill="#2a1230">?</text></g>`);
     o+=P(sol(Y,b0-80,SOM+80,30,64),sm.are[0])+P(sol(Y,b0-80,SOM+80,17,34),sm.are[1])+P(sol(Y,b0-80,SOM+80,7,14),sm.are[2])+plan(sol(Y,b0-80,SOM+80,0,0));
   }
