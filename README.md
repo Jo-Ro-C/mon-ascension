@@ -1,6 +1,6 @@
 # Mon ascension
 
-Un jeu pour tenir ses habitudes. On part du niveau 0, on gagne de l'XP en validant ses objectifs du jour, et on en perd si on n'atteint pas son minimum.
+Un jeu pour tenir ses habitudes. On part du niveau 0, on gagne de l'XP en validant ses objectifs du jour et on grimpe une route sans fin, d'une étape par journée réussie. Une journée ratée ramène au dernier camp (tous les 10 jours).
 
 C'est un site statique. Par défaut, chaque partie reste sur l'appareil du joueur. Avec un compte Google, facultatif, elle est aussi enregistrée en ligne et synchronisée entre ses appareils.
 
@@ -8,7 +8,8 @@ C'est un site statique. Par défaut, chaque partie reste sur l'appareil du joueu
 
 | Fichier | Rôle |
 |---|---|
-| `index.html` | La page et le dessin de la montagne |
+| `index.html` | La page |
+| `route.js` | Le dessin de la route : décors, chemin, étapes, grimpeur |
 | `style.css` | Couleurs, polices et mise en page |
 | `app.js` | Les règles du jeu, l'affichage et la sauvegarde |
 | `src/nuage.js` | La connexion Google et la sauvegarde en ligne (Firebase) |
@@ -23,16 +24,18 @@ C'est un site statique. Par défaut, chaque partie reste sur l'appareil du joueu
 
 - `PRE` : les objectifs proposés au départ.
 - `XP` : les points de chaque difficulté.
-- `tot` et `compute` : la courbe des niveaux, les pertes, les camps tous les 5 niveaux.
-- `ZONE` : les couleurs de chaque décor.
+- `tot` : la courbe des niveaux. L'XP ne se perd jamais.
+- `compute` : la position sur la route, les camps, les séries.
+- `succes` : les badges. Ils sont recalculés depuis le journal, rien n'est enregistré à part.
+- `Z` dans `route.js` : les décors, dix jours chacun ; ils reviennent après le dernier.
 - `LIM` : les limites des réglages.
 
-Les réglages de départ (perte de 20 XP, 2 jokers par mois) sont dans `$('begin').onclick`, le minimum de 2 objectifs est dans `draft`.
+Les réglages de départ (2 jokers par mois) sont dans `$('begin').onclick`, le minimum de 2 objectifs est dans `draft`.
 
 ## À respecter à chaque modification
 
 - Les parties des joueurs sont dans `localStorage`, sous la clé `ascension.v1`. Ne pas renommer cette clé ni changer le format sans convertir l'ancien dans `clean()` : sinon les joueurs perdent leur progression.
-- Les XP ne sont pas stockés : `compute()` les recalcule à partir du journal. Une règle modifiée dans le code change donc aussi le passé des joueurs.
+- Les XP, la position et les succès ne sont pas stockés : `compute()` les recalcule à partir du journal. Une règle modifiée dans le code change donc aussi le passé des joueurs.
 - Si un fichier est ajouté ou renommé, mettre à jour `FICHIERS` et `VERSION` dans `sw.js`.
 
 ## La sauvegarde en ligne

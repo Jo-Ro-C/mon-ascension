@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Mon ascension</title>
-<meta name="description" content="Un jeu pour tenir tes habitudes : pars du niveau 0, gagne de l'XP en validant tes objectifs du jour et grimpe la montagne. Attention, l'XP redescend si tu n'en fais pas assez.">
+<meta name="description" content="Un jeu pour tenir tes habitudes : pars du niveau 0, valide tes objectifs du jour, gagne de l'XP et grimpe une route sans fin. Attention, une journée ratée te ramène au dernier camp.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2a1230">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -17,40 +17,11 @@
 <body>
 <div id="app">
 
-<section id="hero" aria-label="Ta progression">
-  <header><h1>Mon ascension</h1></header>
+<section id="hero" aria-label="Ta route">
+  <h1 class="sr">Mon ascension</h1>
+  <div id="scr"><div id="pile"></div></div>
   <div id="lvl"><span>Niveau</span><strong class="num" id="lvlN">…</strong><span id="zone"></span></div>
-  <svg class="scene" viewBox="0 0 400 340" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
-    <defs>
-      <clipPath id="mc"><path id="mp" d="M70,345C120,300 158,250 188,204C214,165 242,108 285,58C303,96 332,128 352,174C376,226 404,276 452,345Z"/></clipPath>
-      <g id="pine"><path d="M-2.5,0h5v-8h-5z" fill="var(--pi)"/><path d="M0,-46C5,-34 9,-29 13,-25H7C11,-18 15,-14 19,-9C8,-5 -8,-5 -19,-9C-15,-14 -11,-18 -7,-25H-13C-9,-29 -5,-34 0,-46Z" fill="var(--pi)"/></g>
-      <g id="cl"><path d="M0,0c2,-12 18,-14 24,-6c8,-12 28,-8 29,4c10,-2 15,9 6,13H-4c-9,-2 -6,-12 4,-11z" fill="#fff"/></g>
-    </defs>
-    <circle cx="196" cy="168" r="78" fill="var(--su)" opacity=".28"/><circle cx="196" cy="168" r="50" fill="var(--su)"/>
-    <g class="cloud" opacity=".75"><use href="#cl" x="332" y="84"/><use href="#cl" x="560" y="140"/><use href="#cl" x="700" y="60"/></g>
-    <path fill="var(--far)" d="M-900,345V250C-780,190 -700,240 -620,215S-480,160 -400,205S-250,235 -170,190S-40,170 10,208S110,172 160,214S330,190 400,206S520,150 590,196S740,230 820,180S1000,160 1300,220V345Z"/>
-    <path fill="var(--mid)" d="M-900,345V280C-760,262 -640,226 -540,262S-360,290 -260,244S-110,222 -40,256S70,236 130,272S360,276 420,246S540,214 620,258S800,284 900,240S1100,240 1300,280V345Z"/>
-    <use href="#mp" fill="var(--mt)"/>
-    <g clip-path="url(#mc)">
-      <path fill="var(--sh)" d="M285,50C279,92 300,112 290,146C281,178 312,196 300,232C291,262 330,290 316,350H480V50Z"/>
-      <path fill="var(--sn)" d="M230,40H330V132C322,124 318,112 311,108C306,118 303,128 296,124C290,118 288,108 281,112C275,120 272,134 264,130C257,126 250,118 230,128Z"/>
-      <path fill="var(--sh)" opacity=".22" d="M285,50C281,84 292,98 290,126L340,140V50Z"/>
-      <path fill="none" stroke="var(--sh)" stroke-width="5" stroke-linecap="round" opacity=".5" d="M176,252c14,-6 22,-20 34,-26M232,276c10,-4 18,-12 28,-14M222,196c8,-4 12,-12 20,-16"/>
-    </g>
-    <path fill="var(--gr)" d="M-900,345V300C-600,262 -380,318 -200,296S-20,290 50,304S170,322 236,328S360,318 440,300S640,290 760,304S1100,282 1300,300V345Z"/>
-    <path id="trail" fill="none" stroke="var(--sn)" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 9" d="M30,322C84,330 140,322 180,302C222,282 304,292 330,264C350,240 250,246 226,226C205,206 312,208 320,184C326,164 250,174 248,152C247,134 298,140 301,118C303,98 286,92 285,62"/>
-    <path id="went" fill="none" stroke="#ffc52e" stroke-width="5" stroke-linecap="round"/>
-    <g><use href="#pine" transform="translate(-60 306)"/><use href="#pine" transform="translate(-24 312) scale(.8)"/><use href="#pine" transform="translate(366 322) scale(1.15)"/><use href="#pine" transform="translate(394 316) scale(.85)"/><use href="#pine" transform="translate(440 312) scale(1.2)"/><use href="#pine" transform="translate(-160 308) scale(1.3)"/><use href="#pine" transform="translate(-210 306)"/><use href="#pine" transform="translate(520 306) scale(1.3)"/><use href="#pine" transform="translate(600 304)"/><use href="#pine" transform="translate(-330 310) scale(1.2)"/><use href="#pine" transform="translate(680 308) scale(1.4)"/></g>
-    <g transform="translate(285 60)"><path d="M0,2V-42" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M1,-42C14,-47 24,-35 40,-41V-19C24,-14 14,-25 1,-20Z" fill="#cf3519"/><text id="flag" x="19" y="-25" text-anchor="middle" fill="#fff" font-family="Lilita One,Impact,sans-serif" font-size="14"></text></g>
-    <g id="hiker"><g class="b">
-      <ellipse cx="0" cy="1" rx="11" ry="2.6" fill="#000" opacity=".28"/>
-      <path d="M-3,-13L-7,-1M3,-13L6,-1" stroke="#2b3a67" stroke-width="5" stroke-linecap="round"/><path d="M-9,0h6M4,0h7" stroke="#1b1024" stroke-width="3.4" stroke-linecap="round"/>
-      <rect x="-14" y="-30" width="10" height="17" rx="4" fill="#1f8f6a"/><rect x="-14" y="-33" width="10" height="5" rx="2.5" fill="#ffe9c9"/>
-      <path d="M-6,-28C-6,-33 7,-33 7,-28L6,-11H-6Z" fill="#f0482d"/><path d="M2,-32C7,-32 7,-29 7,-28L6,-11H2Z" fill="#b92f17"/>
-      <path d="M3,-26L12,-20" stroke="#f0482d" stroke-width="4.4" stroke-linecap="round"/><path d="M13,-28L16,0" stroke="#ffe9c9" stroke-width="2" stroke-linecap="round"/>
-      <circle cx="1.5" cy="-38" r="6.6" fill="#f4bf95"/><path d="M-5.6,-39C-6,-48 8,-48 8.4,-39Z" fill="#ffc52e"/><circle cx="1.4" cy="-47" r="2.4" fill="#fff"/><circle cx="5" cy="-37" r="1" fill="#2a1230"/>
-    </g></g>
-  </svg>
+  <button id="dep" hidden>Voir toute la route</button>
 </section>
 
 <main>
@@ -67,7 +38,7 @@
   <ul id="pre"></ul>
   <button type="button" class="alt plein" id="preA"></button>
   <p class="mute" id="preN" role="status"></p>
-  <div class="set"><div><p>Minimum par jour</p><p class="mute">En dessous, tu perds de l'XP à minuit.</p></div><div class="step" data-k="min"></div></div>
+  <div class="set"><div><p>Minimum par jour</p><p class="mute">En dessous, tu redescends au dernier camp à minuit.</p></div><div class="step" data-k="min"></div></div>
   <div class="acts"><button class="go" id="begin">Commencer l'ascension</button><button class="alt" id="back" hidden>Annuler</button><button class="alt imp" id="imp1">Restaurer un fichier</button></div>
 </section>
 
@@ -91,26 +62,31 @@
   <div id="cats"></div>
 </section>
 
+<section id="v-succes" hidden>
+  <h2>Tes succès</h2>
+  <div id="suR"><b id="suT"></b><p id="suP"></p></div>
+  <div id="suL"></div>
+</section>
+
 <section id="v-regles" hidden>
   <h2>Les règles du jeu</h2>
   <p class="mute" style="margin-top:6px">Un changement vaut à partir d'aujourd'hui, les jours passés ne bougent pas.</p>
   <div class="acts" style="margin-bottom:4px"><button class="alt rst">Réinitialiser mes objectifs</button></div>
-  <div class="set"><div><p>Minimum par jour</p><p class="mute">Objectifs à faire pour ne rien perdre.</p></div><div class="step" data-k="min"></div></div>
-  <div class="set"><div><p>XP perdus par objectif manquant</p><p class="mute">Retirés à minuit.</p></div><div class="step" data-k="pen"></div></div>
-  <div class="set"><div><p>Jokers par mois</p><p class="mute">Malade ou en déplacement : un joker annule la perte du jour.</p></div><div class="step" data-k="jok"></div></div>
-  <div class="set" style="display:block"><p>Jours de repos</p><p class="mute">Aucune perte ces jours-là, mais tu peux quand même gagner de l'XP.</p><div class="wk" id="rest"></div></div>
+  <div class="set"><div><p>Minimum par jour</p><p class="mute">Objectifs à faire pour monter d'une étape.</p></div><div class="step" data-k="min"></div></div>
+  <div class="set"><div><p>Jokers par mois</p><p class="mute">Malade ou en déplacement : un joker t'évite de redescendre.</p></div><div class="step" data-k="jok"></div></div>
+  <div class="set" style="display:block"><p>Jours de repos</p><p class="mute">Tu ne redescends pas ces jours-là, mais tu peux quand même avancer.</p><div class="wk" id="rest"></div></div>
   <h3 style="margin-top:28px">Comment ça marche</h3>
-  <ul id="how"><li>Le niveau 1 demande 100 XP, puis chaque niveau demande 25 XP de plus que le précédent.</li><li>Un camp se débloque tous les 5 niveaux. Une fois atteint, tu ne peux plus redescendre en dessous, et le décor change.</li><li>S'il y a moins d'objectifs prévus que ton minimum, c'est le nombre prévu qui compte.</li><li>Le premier jour ne coûte rien.</li></ul>
+  <ul id="how"><li>Chaque journée où tu atteins ton minimum te fait monter d'une étape sur la route.</li><li>Une journée ratée te ramène au dernier camp. Il y en a un tous les 10 jours, avec un nouveau décor.</li><li>Chaque objectif fait rapporte de l'XP, et l'XP ne se perd jamais. Le niveau 1 demande 100 XP, puis chaque niveau en demande 25 de plus.</li><li>S'il y a moins d'objectifs prévus que ton minimum, c'est le nombre prévu qui compte.</li><li>Le premier jour, tu ne risques rien.</li></ul>
   <div id="save"><h3>Ta sauvegarde</h3>
     <div id="cOff"><p class="mute">Ta partie est enregistrée uniquement sur cet appareil. Connecte-toi pour la garder aussi en ligne et la retrouver sur tes autres appareils.</p><p id="cPb" class="pb" hidden></p><div class="acts"><button type="button" class="goo cx"><svg class="g" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Se connecter avec Google</span></button></div></div>
     <div id="cOn" hidden><p><b id="cMail"></b></p><p class="mute" id="cEtat" role="status"></p><div class="acts"><button class="alt" id="cOut">Se déconnecter</button><button class="alt" id="cDel">Supprimer mon compte</button></div></div>
     <p class="mute" style="margin-top:20px">Tu peux aussi garder une copie de ta partie dans un fichier.</p>
     <div class="acts"><button class="alt" id="exp">Télécharger une copie</button><button class="alt imp" id="imp2">Restaurer un fichier</button></div>
   </div>
-  <p id="ver" class="mute"><a href="confidentialite.html">Confidentialité</a> · Version 1.5</p>
+  <p id="ver" class="mute"><a href="confidentialite.html">Confidentialité</a> · Version 2.0</p>
 </section>
 
-<nav id="nav" hidden><button data-v="jour">Aujourd'hui</button><button data-v="journal">Journal</button><button data-v="regles">Règles</button></nav>
+<nav id="nav" hidden><button data-v="jour">Aujourd'hui</button><button data-v="journal">Journal</button><button data-v="succes">Succès<i id="sN" role="img" hidden></i></button><button data-v="regles">Règles</button></nav>
 </main>
 </div>
 
@@ -125,7 +101,7 @@
   <p id="fE" role="alert" style="color:var(--hot);font-weight:700" hidden></p>
   <div class="row"><button type="button" class="alt" id="fDel">Supprimer</button><button type="button" class="alt" id="fX0">Annuler</button><button class="go" id="fOk">Enregistrer</button></div>
 </form></dialog>
-<dialog id="ask" aria-labelledby="aT"><h2 id="aT">Réinitialiser mes objectifs</h2><p style="margin:12px 0 18px">Tu vas rechoisir ta liste d'objectifs. Rien ne change tant que tu n'as pas validé ton nouveau choix.</p><div style="display:grid;gap:10px"><button class="go big" id="aK">Garder mon niveau et mon XP<small>Seule la liste d'objectifs change</small></button><button class="alt big" id="aY">Repartir du niveau 0<small>XP, série et journal remis à zéro</small></button><button class="alt" id="aN" style="background:none">Annuler</button></div></dialog>
+<dialog id="ask" aria-labelledby="aT"><h2 id="aT">Réinitialiser mes objectifs</h2><p style="margin:12px 0 18px">Tu vas rechoisir ta liste d'objectifs. Rien ne change tant que tu n'as pas validé ton nouveau choix.</p><div style="display:grid;gap:10px"><button class="go big" id="aK">Garder ma progression<small>Seule la liste d'objectifs change</small></button><button class="alt big" id="aY">Repartir du niveau 0<small>Route, XP, succès et journal remis à zéro</small></button><button class="alt" id="aN" style="background:none">Annuler</button></div></dialog>
 <dialog id="dCo" aria-labelledby="coT"><h2 id="coT">Garde ta partie en ligne</h2><p style="margin:12px 0">Ta partie sera enregistrée sur ton compte et te suivra sur tous tes appareils, même si tu changes de téléphone. Si tu en as déjà une, tu la retrouves.</p><p class="mute">Le jeu reçoit ton nom, ton adresse e-mail et ta photo de profil Google, rien d'autre. Tu pourras supprimer ton compte à tout moment. <a href="confidentialite.html" target="_blank" rel="noopener">En savoir plus</a></p><p id="coE" class="pb" role="alert" hidden></p><div class="pile"><button type="button" class="goo " id="coGo"><svg class="g" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Continuer avec Google</span></button><button class="alt nu" id="coNo">Plus tard</button></div></dialog>
 <dialog id="dCf" aria-labelledby="cfT"><h2 id="cfT"></h2><p id="cfP" style="margin:12px 0 0"></p><div class="pile"><button class="go big" id="cfLa"></button><button class="alt big" id="cfIci"></button><button class="alt nu" id="cfNo">Annuler et me déconnecter</button></div></dialog>
 <dialog id="dQu" aria-labelledby="quT"><h2 id="quT">Se déconnecter ?</h2><p style="margin:12px 0 0">Ta partie reste en ligne et sera retirée de cet appareil. Reconnecte-toi quand tu veux pour la retrouver.</p><p id="quE" class="pb" role="alert" hidden></p><div class="pile"><button class="go" id="quGo">Me déconnecter</button><button class="alt nu" id="quNo">Annuler</button></div></dialog>
@@ -134,6 +110,7 @@
 
 <input type="file" id="file" accept=".json,application/json" hidden>
 <noscript>Ce jeu a besoin de JavaScript pour fonctionner.</noscript>
+<script src="route.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
