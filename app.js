@@ -1,5 +1,5 @@
 'use strict';
-window.vApp='4.0';
+window.vApp='4.1';
 {
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const CAT={corps:['Sport','#cf3519','<path d="M3 9v6M6.5 6.5v11M17.5 6.5v11M21 9v6M6.5 12h11"/>'],projet:['Travail','#2462c7','<path d="M4 20h16M6 16V9M11 16V4M16 16v-9"/>'],esprit:['Esprit','#7a3fb8','<path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1c3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14"/>'],vie:['Quotidien','#15795a','<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>'],addict:['Addiction','#b04a12','<path d="M10 14.500l-2.500 2.500a3.500 3.500 0 0 1-5-5l3-3M14 9.500l2.500-2.500a3.500 3.500 0 0 1 5 5l-3 3M8 3.500v2.500M3.500 8h2.500M16 20.500v-2.500M20.500 16h-2.500"/>']};
@@ -154,20 +154,20 @@ function scene(){
     else senvoler();
     vuL=l;vuP=p;
   }
-  $('lvlN').textContent=l;$('zone').textContent=pos>=FIN||j>=FIN?'Sommet':Route.nom(Math.floor(j),m);$('dep').hidden=!cfg||vol;$('bourse').hidden=!cfg||vol;
+  $('lvlN').textContent=l;$('zone').textContent=pos>=FIN||j>=FIN?'Sommet':Route.nom(Math.floor(j),m);$('dep').hidden=!cfg||vol;$('bourse').hidden=$('camp').hidden=!cfg||vol;
   $('xpL').textContent=cfg?`${nf(R.xp-R.base)} / ${nf(R.size)} XP`:'0 / 100 XP';$('xpR').textContent=`Niveau ${l+1} dans ${nf(cfg?R.base+R.size-R.xp:100)} XP`;$('xpB').style.width=f*100+'%';
 }
 function deplier(on){$('hero').classList.toggle('max',on);document.querySelector('main').inert=on;$('dep').textContent=on?'Replier':'Toute la route';document.body.style.overflow=on?'hidden':'';effacerZones();place(pos);cadrer();voir()}
 $('dep').onclick=()=>deplier(!grand());$('scr').onscroll=voir;addEventListener('resize',()=>{if(!vol)place(pos)});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&grand()&&!vol){deplier(false);$('dep').focus()}});
-$('pile').onclick=e=>{const g=e.target.closest?.('.et.ok'),d=g&&cfg&&R.par[+g.dataset.j+mt*FIN];if(grand()&&d&&!vol){deplier(false);cur=d;view='jour';draw()}};
+$('pile').onclick=e=>{if(cfg&&!vol&&e.target.closest?.('.tt'))return camper();const g=e.target.closest?.('.et.ok'),d=g&&cfg&&R.par[+g.dataset.j+mt*FIN];if(grand()&&d&&!vol){deplier(false);cur=d;view='jour';draw()}};
 
 /* ---- affichage ---- */
 const icon=(c,done)=>`<span class="ic" style="--c:${CAT[c][1]}"><svg viewBox="0 0 24 24">${done?'<path d="M5 12.5l5 5L19.5 7" stroke-width="3.4"/>':CAT[c][2]}</svg></span>`;
 const rows=new Map();let tabJ='';
 /* met le grimpeur de la route à la tenue enregistrée */
 let mise='';
-function habiller(){const o=porte(cfg?.look),x=JSON.stringify(o);if(x===mise)return;mise=x;hik.querySelector('.b').innerHTML=Grimpeur.marche(o);if(Route.style(o.t,o.w)){effacerZones();if(vuL!==null)voir()}}
+function habiller(){const o=porte(cfg?.look),x=JSON.stringify(o);if(x===mise)return;mise=x;hik.querySelector('.b').innerHTML=Grimpeur.marche(o);if(Route.style(o.t,o.w,Camp.petit(o))){effacerZones();if(vuL!==null)voir()}}
 let enRaz=false;
 function draw(){
   if(!live&&!cfg)return;
@@ -175,7 +175,7 @@ function draw(){
   $('start').hidden=!pk;if(pk)config();$('nav').hidden=pk;for(const v of['jour','journal','succes','boutique','regles'])$('v-'+v).hidden=pk||v!==view;
   document.querySelectorAll('#nav button').forEach(b=>b.dataset.v===view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   steps();drawRest();offer();abri();$('deja').hidden=!!cfg||!!moi;if(pk)return;
-  if(view==='jour')drawDay();if(view==='journal')drawLog();if(view==='succes')drawSuc();if(view==='boutique')drawBou();$('boN').textContent=nf(solde());$('bourse').setAttribute('aria-label',`${pl(solde(),'pièce')}, ouvrir la boutique`);if(view==='regles'){$('rMin').textContent=rule().min;$('rJok').textContent=rule().jok}pastille();
+  if(view==='jour')drawDay();if(view==='journal')drawLog();if(view==='succes')drawSuc();if(view==='boutique')drawBou();if($('dCa').open)drawCamp();$('boN').textContent=nf(solde());$('bourse').setAttribute('aria-label',`${pl(solde(),'pièce')}, ouvrir la boutique`);if(view==='regles'){$('rMin').textContent=rule().min;$('rJok').textContent=rule().jok}pastille();
 }
 function drawDay(){
   if(cur>today)cur=today;if(cur<cfg.start)cur=cfg.start;
@@ -311,7 +311,7 @@ $('suX').onclick=()=>$('dSc').close();
 /* ---- la boutique : les pièces sont recalculées depuis le journal, seuls les achats sont enregistrés (cfg.achats) ---- */
 const PIECE=$('bourse').querySelector('svg').outerHTML,gagne=()=>{const g=Boutique.GAINS;return R.valid*g.jour+Math.floor(R.haut/10)*g.camp+Math.floor(R.haut/FIN)*g.sommet+obtenus().length*g.medaille};
 const solde=()=>cfg&&R?Math.max(0,gagne()-Object.values(cfg.achats||{}).reduce((a,p)=>a+p,0)):0;
-function possede(a){return!a||joue()&&!!R&&(a.prix?!!cfg.achats&&a.id in cfg.achats:obtenus().some(b=>b.id===a.med))}
+function possede(a){return!a||a.prix===0||joue()&&!!R&&(a.prix?!!cfg.achats&&a.id in cfg.achats:obtenus().some(b=>b.id===a.med))}
 /* la tenue, sans ce qui n'appartient pas au joueur */
 function porte(o){const t=Grimpeur.lire(o);for(const k in t)if(!possede(Boutique.article(k,t[k])))t[k]=0;return t}
 const secret=a=>!possede(a)&&R.haut<a.des,met=(a,o)=>({...o,[a.k]:a.v});
@@ -320,28 +320,45 @@ function vitrine(a,o){ /* l'article seul pour la liste (sans o), ou essayé sur 
   if(a.k==='c'&&!o)return`<svg class="de"><g>${Grimpeur.ami(a.v)}</g></svg>`;
   if(a.k==='t'){const b=Route.bout(a.v,o?134:118);return`<svg viewBox="${o?'0 -22 150 88':'0 8 118 60'}" preserveAspectRatio="xMidYMid slice">${b.dessin}${o?`<g transform="translate(${b.fin.x} ${b.fin.y+2}) scale(.95)">${Grimpeur.marche(t)}</g>`:''}</svg>`}
   if(a.k==='w')return`<svg viewBox="${a.v===4?'-105 -194 210 206':o?'-105 -176 210 190':'-100 -172 200 120'}">${envol.image(a.v,o?Grimpeur.vol(t):'')}</svg>`;
+  if(chez(a))return o?Camp.scene({...lieu(R.pos,R.haut),look:t,nuit:a.k==='l',cadre:'xMidYMid meet',vue:'0 176 400 330'}):Camp.vignette(a.k,a.v);
   if(a.k==='k'&&!o)return`<svg viewBox="-17 -56 36 32">${Grimpeur.tete(t)}</svg>`;
   return pantin(t);
 }
 function drawBou(){
   const s=solde(),g=Boutique.GAINS,ici=porte(cfg.look);$('boT').innerHTML=`${PIECE}<b class="num">${nf(s)}</b> ${s>1?'pièces':'pièce'}`;
   $('boG').innerHTML=[['Journée réussie',g.jour],['Nouveau camp',g.camp],['Nouvelle médaille',g.medaille],['Sommet',g.sommet]].map(([n,p])=>`<li><b class="num">+${p}</b> ${n}</li>`).join('');
-  $('boL').innerHTML=Boutique.RAYONS.map(r=>`<h3>${r.nom}</h3>${r.quoi?`<p class="mute">${r.quoi}</p>`:''}<ul class="rayon">${r.l.map(a=>{const x=secret(a),o=possede(a),m=o&&ici[a.k]===a.v;
-    return`<li><button type="button" data-a="${a.id}" class="${m?'mis':''}" ${x?'disabled':''}><span class="vi vi-${a.k}">${x?'<i>?</i>':vitrine(a)}</span><b>${x?'Objet secret':a.nom}</b><span class="px${o?' eu':''}">${x?'À découvrir plus haut':m?'Équipé':o?'À toi':a.prix?`${PIECE}<span class="num">${nf(a.prix)}</span>`:'À gagner'}</span></button></li>`}).join('')}</ul>`).join('');
+  $('boL').innerHTML=Boutique.RAYONS.map(r=>`<h3>${r.nom}</h3>${r.quoi?`<p class="mute">${r.quoi}</p>`:''}${r.nom==='Campement'?'<button type="button" class="alt plein" data-camp>Voir mon camp</button>':''}${cartes(r.l,ici)}`).join('');
   cadres($('boL'));
 }
+const chez=a=>'eflnd'.includes(a.k),cartes=(l,ici)=>`<ul class="rayon">${l.map(a=>{const x=secret(a),o=possede(a),m=o&&ici[a.k]===a.v;
+  return`<li><button type="button" data-a="${a.id}" class="${m?'mis':''}" ${x?'disabled':''}><span class="vi vi-${a.k}">${x?'<i>?</i>':vitrine(a)}</span><b>${x?'Objet secret':a.nom}</b><span class="px${o?' eu':''}">${x?'À découvrir plus haut':m?chez(a)?'Installé':'Équipé':o?'À toi':a.prix?`${PIECE}<span class="num">${nf(a.prix)}</span>`:'À gagner'}</span></button></li>`}).join('')}</ul>`;
+/* ---- Mon camp : le campement en grand, là où se trouve le grimpeur ---- */
+let soir=null;const ciel=Meteo($('caM'));
+function drawCamp(){
+  const{m,j}=lieu(R.pos,R.haut),ici=porte(cfg.look),[type,force]=M[m].meteo,n=R.pos-R.pos%10,s=solde(),l=Boutique.RAYONS.find(r=>r.nom==='Campement').l;
+  $('caS').innerHTML=Camp.scene({m,j,look:ici,nuit:soir});ciel.regler(type,calm.matches?0:force(j));$('caV').classList.toggle('nuit',soir);
+  $('caP').textContent=j>=FIN?`Au sommet · jour ${R.pos}`:`${Route.nom(Math.floor(j),m)} · ${!R.pos?'départ':j&&R.pos===n?`camp ${n}`:`jour ${R.pos}`}`;
+  $('caN').textContent=soir?'Voir le jour':'Voir la nuit';$('caI').innerHTML=`${PIECE}<b class="num">${nf(s)}</b> <span>${s>1?'pièces':'pièce'}</span>`;
+  $('caL').innerHTML=`<h3>Ton abri</h3>${cartes(l.filter(a=>a.k==='e'),ici)}<h3>La déco</h3>${cartes(l.filter(a=>a.k!=='e'),ici)}`;
+}
+function camper(){if(!joue())return;soir=Camp.nuit();$('dCa').showModal();$('dCa').scrollTop=0;drawCamp()}
+$('camp').onclick=camper;$('caX').onclick=()=>$('dCa').close();$('caN').onclick=()=>{soir=!soir;drawCamp()};$('dCa').onclose=()=>{ciel.regler('',0);$('caS').innerHTML=''};
+/* dans « Mon camp », ce qui est déjà à toi se met et s'enlève d'un toucher */
+$('caL').onclick=e=>{const i=e.target.closest('button')?.dataset.a,a=i&&Boutique.TOUT.find(x=>x.id===i);if(!a||!ok())return;
+  if(!possede(a)){fiche(a);$('dBo').showModal();$('dBo').scrollTop=0;return}
+  const t=porte(cfg.look);cfg={...cfg,look:{...t,[a.k]:t[a.k]===a.v&&a.k!=='e'?0:a.v}};save();draw();$('caL').querySelector(`[data-a=${i}]`).focus({preventScroll:true})};
 let rayon=null;
 function fiche(a){
   const o=possede(a),s=solde(),m=o&&porte(cfg.look)[a.k]===a.v,y=$('bqY');rayon=a;
   $('bqV').className='vi-'+a.k;$('bqV').innerHTML=vitrine(a,porte(cfg.look));$('bqN').textContent=a.nom;$('bqT').textContent=a.texte;
-  $('bqP').innerHTML=o?(m?'Équipé en ce moment.':'Déjà à toi.'):a.prix?`${PIECE}<b class="num">${nf(a.prix)}</b> ${s<a.prix?`<span>Il te manque ${pl(a.prix-s,'pièce')}.</span>`:`<span>Il t'en restera ${nf(s-a.prix)}.</span>`}`:`Ne s'achète pas. ${a.quoi} pour l'obtenir.`;
-  y.textContent=m?'Retirer':o?'Équiper':'Acheter';y.className=m?'alt':'go';y.hidden=!o&&!a.prix;y.disabled=!o&&s<a.prix;
+  $('bqP').innerHTML=o?(m?`${chez(a)?'Installé':'Équipé'} en ce moment.`:'Déjà à toi.'):a.prix?`${PIECE}<b class="num">${nf(a.prix)}</b> ${s<a.prix?`<span>Il te manque ${pl(a.prix-s,'pièce')}.</span>`:`<span>Il t'en restera ${nf(s-a.prix)}.</span>`}`:`Ne s'achète pas. ${a.quoi} pour l'obtenir.`;
+  y.textContent=m?'Retirer':o?chez(a)?'Installer':'Équiper':'Acheter';y.className=m?'alt':'go';y.hidden=!o&&!a.prix||m&&!a.v;y.disabled=!o&&s<a.prix;
 }
-$('boL').onclick=e=>{const i=e.target.closest('button')?.dataset.a,a=i&&Boutique.TOUT.find(x=>x.id===i);if(a){fiche(a);$('dBo').showModal();$('dBo').scrollTop=0}};
+$('boL').onclick=e=>{if(e.target.closest('[data-camp]'))return camper();const i=e.target.closest('button')?.dataset.a,a=i&&Boutique.TOUT.find(x=>x.id===i);if(a){fiche(a);$('dBo').showModal();$('dBo').scrollTop=0}};
 $('bqX').onclick=()=>$('dBo').close();
 $('bqY').onclick=()=>{
   const a=rayon,o=possede(a),t=porte(cfg.look),m=o&&t[a.k]===a.v;if(!ok()||!o&&(!a.prix||solde()<a.prix))return $('dBo').close();
-  cfg={...cfg,look:m?{...t,[a.k]:0}:met(a,t),...(o?{}:{achats:{...cfg.achats,[a.id]:a.prix}})};$('dBo').close();save();draw();$('boL').querySelector(`[data-a=${a.id}]`).focus({preventScroll:true});toast(`${a.nom} : ${m?'retiré':o?'équipé':"c'est à toi !"}`);
+  cfg={...cfg,look:m?{...t,[a.k]:0}:met(a,t),...(o?{}:{achats:{...cfg.achats,[a.id]:a.prix}})};$('dBo').close();save();draw();($('dCa').open?$('caL'):$('boL')).querySelector(`[data-a=${a.id}]`)?.focus({preventScroll:true});toast(`${a.nom} : ${m?'retiré':o?chez(a)?'installé':'équipé':"c'est à toi !"}`);
 };
 $('bourse').onclick=()=>{$('nav').querySelector('[data-v=boutique]').click()};
 {const g=Boutique.GAINS;$('reP').textContent=`Une journée réussie rapporte ${g.jour} pièces, un nouveau camp ${g.camp}, une nouvelle médaille ${g.medaille} et un sommet ${g.sommet}. Elles servent dans la boutique, qui change seulement l'apparence. Elles ne s'achètent pas.`}

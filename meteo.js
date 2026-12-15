@@ -1,5 +1,5 @@
 /* La météo au-dessus de la route : neige, pluie, sable ou braises. regler(type, force de 0 à 1) */
-window.vMeteo='4.0';
+window.vMeteo='4.1';
 const Meteo=toile=>{
   const ctx=toile.getContext('2d'),g=[];let type='',force=0,anim=0,tps=0;
   const R=Math.random,NB={neige:[170,2100],pluie:[190,1700],sable:[120,2900],braises:[110,3000]};

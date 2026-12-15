@@ -11,6 +11,7 @@ const regles = {
   'meteo.js': [[`vMeteo='${N}'`, `vMeteo='${v}'`]],
   'grimpeur.js': [[`vGrimpeur='${N}'`, `vGrimpeur='${v}'`]],
   'vol.js': [[`vVol='${N}'`, `vVol='${v}'`]],
+  'camp.js': [[`vCamp='${N}'`, `vCamp='${v}'`]],
   'boutique.js': [[`vBoutique='${N}'`, `vBoutique='${v}'`]],
   'app.js': [[`vApp='${N}'`, `vApp='${v}'`]],
   'sw.js': [[`'ascension-${N}'`, `'ascension-${v}'`]],

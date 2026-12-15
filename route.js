@@ -1,7 +1,7 @@
 /* La route : une montagne vue de dessus, de la prairie (jour 0) au sommet (jour 120).
    Une zone fait dix jours. B : les quatre décors, trois zones chacun. ZONES : ce qu'on pose dans chaque zone.
    Une position se donne en jours (j) ou en altitude (a, en px depuis le bas). Lumière à gauche, ombre à droite. */
-window.vRoute='4.0';
+window.vRoute='4.1';
 const Route=(()=>{
 const P=(d,f,x='')=>`<path d="${d}" fill="${f}" ${x}/>`,C=(x,y,r,f,o='')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${o}/>`,L=(d,s,w,x='')=>`<path d="${d}" fill="none" stroke="${s}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${x}/>`;
 const G=(x,y,s,c)=>`<g transform="translate(${x} ${y}) scale(${s})">${c}</g>`,E=(x,y,a,b,f,o='')=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${f}" ${o}/>`;
@@ -130,9 +130,9 @@ function trait(n,q,x,bord){
 function bout(n,w=150){const q=[],f=x=>({x,y:38+13*Math.sin(x/21)});for(let x=-8;x<=w*.8;x+=3){const p=f(x),a=f(x+.5),l=Math.hypot(a.x-p.x,a.y-p.y);q.push({...p,u:-(a.y-p.y)/l,v:(a.x-p.x)/l})}
   const d='M'+q.concat(Array.from({length:30},(_,i)=>f(w*.8+3+i*3))).map(p=>`${p.x.toFixed(1)},${p.y.toFixed(1)}`).join('L'),s=(k,c)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${k}" stroke-linecap="round"/>`,S=SIGNE[n];
   return{dessin:s(33,'#a9763f')+s(26,'#e9cf9c')+trait(n,q,'',mix('#e9cf9c','#2a1230',.3))+(S?[10,34,58,82,104].filter(x=>x<w*.78).map((x,i)=>G(x,(f(x).y+(i%2?5:-5)).toFixed(1),1.15,S(i))).join(''):''),fin:f(w*.8)}}
-let TR_=0,VO_=0;
-/* change le trait et la voile ; renvoie vrai s'il faut redessiner */
-function style(t,v){if(t===TR_&&v===VO_)return false;TR_=t;VO_=v;MEMO.clear();return true}
+let TR_=0,VO_=0,CA_={cle:'000',dessin:()=>S.tente()};
+/* change le trait, la voile et le campement ({cle, dessin(côté)}, voir Camp.petit) ; renvoie vrai s'il faut redessiner */
+function style(t,v,c=CA_){if(t===TR_&&v===VO_&&c.cle===CA_.cle)return false;TR_=t;VO_=v;CA_=c;MEMO.clear();return true}
 
 /* une zone : altitudes de i*ZH à (i+1)*ZH ; la dernière, plus courte, est le sommet */
 /* les derniers décors sont gardés en mémoire : revenir en arrière ou préparer le suivant ne coûte rien */
@@ -177,7 +177,7 @@ function dessiner(i,vaste,m){
   /* ce qu'on pose, sans toucher le chemin, les étapes ni le relief */
   const jour=[];for(let j=i*10;j<=i*10+9&&j<=FIN;j++)jour.push(j);
   for(let j=Math.max(0,i*10-1);j<=Math.min(FIN,i*10+11);j+=.06){const q=chemin(j);obst.push([q.x,Y(q.a),19])}
-  for(const j of jour){const q=chemin(j),y=Y(q.a);for(const u of[-26,0,26])obst.push([q.x+u,y+27,11]);if(j&&j%10===0)for(const u of[-66,-46,46,66])obst.push([q.x+u,y-14,15])}
+  for(const j of jour){const q=chemin(j),y=Y(q.a);for(const u of[-26,0,26])obst.push([q.x+u,y+27,11]);if(j&&j%10===0){for(const u of[-66,-46,46,66])obst.push([q.x+u,y-14,15]);for(const u of[-88,88])obst.push([q.x+u,y-16,12],[q.x+u*.92,y+14,11])}}
   const TR=48,tr_=new Map();for(const q of obst){const k=Math.floor(q[1]/TR);tr_.has(k)?tr_.get(k).push(q):tr_.set(k,[q])}
   const gene=(x,y,R,T)=>{for(let k=Math.floor((y-T-20)/TR);k<=Math.floor((y+24)/TR);k++)for(const[u,v,m]of tr_.get(k)||[])if(u>x-R-m&&u<x+R+m&&v>y-T-m&&v<y+4+m)return true;return false};
   const pose=[],essai=(n,s,xa,xb)=>{s*=/^(piton|lac|champ|lavande|pre$)/.test(n)?1:1.18;const[rr,hh]=TAILLE[n],R=rr*s,T=hh*s;for(let k=0;k<110;k++){const x=xa+h()*(xb-xa),y=T+6+h()*(H-T-14);
@@ -187,9 +187,9 @@ function dessiner(i,vaste,m){
   for(const[n,q,s]of z.o)for(let k=0;k<q;k++)essai(n,s*(.92+h()*.16),-6,406);
   if(vaste)for(const[n,q,s]of z.o)for(let k=0;k<q*1.35;k++){essai(n,s*(.92+h()*.16),X0,-10);essai(n,s*(.92+h()*.16),410,X1)}
   pose.sort((p,q)=>(PLAT.test(q.n)-PLAT.test(p.n))||p.y-q.y);
-  const tentes=jour.filter(j=>j&&j%10===0&&j<FIN).map(j=>{const q=chemin(j),e=d=>{let m=999;for(let u=-.4;u<.8;u+=.1){const p=chemin(j+u);if(p.a-q.a>-20&&p.a-q.a<70)m=Math.min(m,Math.abs(p.x-q.x-d))}return m};return{x:q.x+(e(-50)>e(50)?-50:50),y:Y(q.a)+(e(-50)>30||e(50)>30?-8:4)}});
+  const tentes=jour.filter(j=>j&&j%10===0&&j<FIN).map(j=>{const q=chemin(j),e=d=>{let m=999;for(let u=-.4;u<.8;u+=.1){const p=chemin(j+u);if(p.a-q.a>-20&&p.a-q.a<70)m=Math.min(m,Math.abs(p.x-q.x-d))}return m};const c=e(-50)>e(50)?-1:1;return{c,x:q.x+50*c,y:Y(q.a)+(e(-50)>30||e(50)>30?-8:4)}});
   for(const p of pose)o+=(PLAT.test(p.n)?'':E((p.x+p.R*.3).toFixed(1),p.y.toFixed(1),(p.R*.95).toFixed(1),(p.R*.3).toFixed(1),'#16262c','opacity=".2"'))+G(p.x.toFixed(1),p.y.toFixed(1),p.s.toFixed(2),sp(p.n));
-  for(const t of tentes)o+=G(t.x,t.y,.95,E(4,1,32,7,'#16262c','opacity=".22"')+S.tente());
+  for(const t of tentes)o+='<g class="tt">'+G(t.x,t.y,.95,E(4,1,32,7,'#16262c','opacity=".22"')+CA_.dessin(t.c))+'</g>';
   if(som)o+=(sm.decor?sm.decor(Y,SOM):'')+G(chemin(FIN).x-2,Y(SOM+47),.92,voileSol(VO_))+G(chemin(FIN).x+50,Y(SOM+14),1.25,E(4,0,9,3,'#16262c','opacity=".25"')+S.drapeau());
   /* les étapes */
   for(const j of jour){const q=chemin(j),y=Y(q.a),k=j%10===0,t=j===FIN?'Sommet':j?(k?'Camp ':'Jour ')+(j+m*FIN):m?'Atterrissage':'Départ',l=k?(!j&&m?98:j+m*FIN>=100?82:74):j+m*FIN>=100?62:54;
