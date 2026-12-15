@@ -1,7 +1,7 @@
 /* La route : une montagne vue de dessus, de la prairie (jour 0) au sommet (jour 120).
    Une zone fait dix jours. B : les quatre décors, trois zones chacun. ZONES : ce qu'on pose dans chaque zone.
    Une position se donne en jours (j) ou en altitude (a, en px depuis le bas). Lumière à gauche, ombre à droite. */
-window.vRoute='4.6';
+window.vRoute='4.7';
 const Route=(()=>{
 const P=(d,f,x='')=>`<path d="${d}" fill="${f}" ${x}/>`,C=(x,y,r,f,o='')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${o}/>`,L=(d,s,w,x='')=>`<path d="${d}" fill="none" stroke="${s}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${x}/>`;
 const G=(x,y,s,c)=>`<g transform="translate(${x} ${y}) scale(${s})">${c}</g>`,E=(x,y,a,b,f,o='')=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${f}" ${o}/>`;
@@ -112,9 +112,18 @@ function sol(Y,A,B_,dx,dy){const g=[],d=[];for(let a=A;a<=B_;a+=10){const w=demi
 /* les montagnes, l'une après l'autre ; celles d'après sont dans montagnes.js.
    som : ciel (haut, horizon), sol (astre, halo), mer, nu (nuage et ses ombres), are (flancs), pic (sommets au loin), v (nuages sur la montagne), ombre (silhouette de la montagne suivante) */
 const M=[{nom:'La montagne enneigée',court:'Neige',B,Z:ZONES,meteo:['neige',j=>(j-78)/30],som:{ciel:['#3f8fd8','#d5ecfb'],sol:['#ffe27a','#fff3b8'],mer:'#b5d2ef',nu:['#ffffff','#cfe0f5','#dbe8f8','#c6d9f0'],are:['#5f7ea6','#84a1c4','#b4cbe2'],pic:()=>S.piton('#9db9d8','#7c9cc4','#fff'),v:['#ffffff','#dbe7f7'],ombre:'#8fb4dc'}}];
+/* au-delà de la dernière montagne (l'espace), elle recommence sans fin : à chaque galaxie, ses couleurs tournent d'un cran */
+const tourne=(x,d)=>{let[r,g,b]=hex(x).map(v=>v/255);const M_=Math.max(r,g,b),m_=Math.min(r,g,b),l=(M_+m_)/2,c=M_-m_;let h=0,s=0;if(c){s=c/(1-Math.abs(2*l-1));h=M_===r?((g-b)/c)%6:M_===g?(b-r)/c+2:(r-g)/c+4;h*=60}h=(h+d+360)%360;
+  const C_=(1-Math.abs(2*l-1))*s,X=C_*(1-Math.abs(h/60%2-1)),o=l-C_/2,[a,e,f]=h<60?[C_,X,0]:h<120?[X,C_,0]:h<180?[0,C_,X]:h<240?[0,X,C_]:h<300?[X,0,C_]:[C_,0,X];return'#'+[a,e,f].map(v=>Math.round((v+o)*255).toString(16).padStart(2,'0')).join('')};
+const VARI=new Map();
+function mont(m){
+  if(M[m])return M[m];let v=VARI.get(m);if(v)return v;const b=M[M.length-1],c=m-M.length+1,t=tourne('#ff6ad5',c*67);
+  const f=x=>typeof x==='string'&&/^#[0-9a-f]{6}$/i.test(x)?mix(tourne(x,c*67),t,.12):Array.isArray(x)?x.map(f):x&&typeof x==='object'?Object.fromEntries(Object.entries(x).map(([k,y])=>[k,typeof y==='function'?y:f(y)])):x;
+  v={...b,titre:'Nouvelle galaxie',nom:`${b.nom} · galaxie ${c+1}`,B:b.B.map(f),som:f(b.som)};VARI.set(m,v);return v;
+}
 /* la voile du parapente, posée au sol en attendant l'envol */
 /* TOILE : couleurs de la voile posée, pour chaque voile de la boutique (côtés, milieu, centre) ; TRACE : le trait derrière le grimpeur */
-const TOILE=[['#cf3519','#ffc52e','#fff'],['#e0324a','#ffc52e','#2f8fe0'],['#1f2a6b','#3f51c0','#ffe36a'],['#2a1230','#e2452c','#ffc52e'],['#e2452c','#ffe9c9','#2f8fe0']];
+const TOILE=[['#cf3519','#ffc52e','#fff'],['#e0324a','#ffc52e','#2f8fe0'],['#1f2a6b','#3f51c0','#ffe36a'],['#2a1230','#e2452c','#ffc52e'],['#e2452c','#ffe9c9','#2f8fe0'],['#c98a0a','#ffd84a','#fff6c9']];
 const voileSol=(n=0)=>{const[a,b,c]=TOILE[n];return'<g class="voile-sol">'+P('M-46,8C-50,-14 -22,-26 0,-26C22,-26 50,-14 46,8C32,-4 -32,-4 -46,8Z',a)+P('M-29,-1C-32,-14 -24,-21 -17,-24C-12,-14 -13,-6 -15,-2.5ZM29,-1C32,-14 24,-21 17,-24C12,-14 13,-6 15,-2.5Z',b)+P('M-6,-3C-8,-14 -5,-22 -3,-26H3C5,-22 8,-14 6,-3Z',c)+L('M-44,7L-5,24M-15,-2L-3,24M15,-2L3,24M44,7L5,24','#2a1230',1.1,'opacity=".55"')+'</g>'};
 /* le trait, le long d'une suite de points {x,y,u,v} où (u,v) est la direction de côté, de longueur 1 ; x : attributs en plus */
 const ETOILE='M0,-5.2L1.5,-1.7L5.2,-1.5L2.3,.9L3.3,4.5L0,2.4L-3.3,4.5L-2.3,.9L-5.2,-1.5L-1.5,-1.7Z';
@@ -139,7 +148,7 @@ function style(t,v,c=CA_){if(t===TR_&&v===VO_&&c.cle===CA_.cle)return false;TR_=
 const MEMO=new Map();
 function zone(i,vaste,m=0){const k=`${i} ${!!vaste} ${m}`;let x=MEMO.get(k);if(!x){x=dessiner(i,vaste,m);MEMO.set(k,x);if(MEMO.size>8)MEMO.delete(MEMO.keys().next().value)}return x}
 function dessiner(i,vaste,m){
-  const mo=M[m],B=mo.B,sm=mo.som,ID=`${m}_${i}`;
+  const mo=mont(m),B=mo.B,sm=mo.som,ID=`${m}_${i}`;
   const som=i===12,H=som?HS:ZH,b0=i*ZH,Y=a=>b0+H-a,b=B[Math.min(3,Math.floor(i/3))],r=som?3:i%3,av=i&&!r&&!som?B[i/3-1]:null,h=hasard(i*7919+11+m*104729),X0=vaste?-620:-12,X1=vaste?1020:412,z=mo.Z[i]||{f:[],o:[]};let o='',def='';
   const gr=(id,a,c)=>`<linearGradient id="${id}${ID}" gradientUnits="userSpaceOnUse" x1="0" y1="${H}" x2="0" y2="0"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${c}"/></linearGradient>`;
   const fond=som?b.s[3]:`url(#so${ID})`;if(!som)def+=gr('so',b.s[r],b.s[r+1]);
@@ -190,7 +199,7 @@ function dessiner(i,vaste,m){
   const tentes=jour.filter(j=>j&&j%10===0&&j<FIN).map(j=>{const q=chemin(j),e=d=>{let m=999;for(let u=-.4;u<.8;u+=.1){const p=chemin(j+u);if(p.a-q.a>-20&&p.a-q.a<70)m=Math.min(m,Math.abs(p.x-q.x-d))}return m};const c=e(-50)>e(50)?-1:1;return{c,x:q.x+50*c,y:Y(q.a)+(e(-50)>30||e(50)>30?-8:4)}});
   for(const p of pose)o+=(PLAT.test(p.n)?'':E((p.x+p.R*.3).toFixed(1),p.y.toFixed(1),(p.R*.95).toFixed(1),(p.R*.3).toFixed(1),'#16262c','opacity=".2"'))+G(p.x.toFixed(1),p.y.toFixed(1),p.s.toFixed(2),sp(p.n));
   for(const t of tentes)o+='<g class="tt">'+G(t.x,t.y,.95,E(4,1,32,7,'#16262c','opacity=".22"')+CA_.dessin(t.c))+'</g>';
-  if(som)o+=(sm.decor?sm.decor(Y,SOM):'')+G(chemin(FIN).x-2,Y(SOM+47),.92,voileSol(VO_))+G(chemin(FIN).x+50,Y(SOM+14),1.25,E(4,0,9,3,'#16262c','opacity=".25"')+S.drapeau());
+  if(som)o+=(sm.decor?sm.decor(Y,SOM):'')+(sm.voile===false?'':G(chemin(FIN).x-2,Y(SOM+47),.92,voileSol(VO_)))+G(chemin(FIN).x+50,Y(SOM+14),1.25,E(4,0,9,3,'#16262c','opacity=".25"')+S.drapeau());
   /* les étapes */
   for(const j of jour){const q=chemin(j),y=Y(q.a),k=j%10===0,t=j===FIN?'Sommet':j?(k?'Camp ':'Jour ')+(j+m*FIN):m?'Atterrissage':'Départ',l=k?(!j&&m?98:j+m*FIN>=100?82:74):j+m*FIN>=100?62:54;
     dessus+=`<g class="et" data-j="${j}"><circle cx="${q.x}" cy="${y+3}" r="${k?16:13}" fill="#16262c" opacity=".25"/><circle class="o" cx="${q.x}" cy="${y}" r="${k?15:12}" fill="#fff" stroke="#2a1230" stroke-width="3"/><path d="M${q.x-5},${y}l4,4l7,-8" fill="none" stroke="#2a1230" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g><g font-family="Lilita One,Impact,sans-serif"><rect x="${q.x-l/2}" y="${y+18}" width="${l}" height="19" rx="9.5" fill="${k?'#ffc52e':'#2a1230'}" fill-opacity="${k?1:.86}"/><text x="${q.x}" y="${y+32}" font-size="13" text-anchor="middle" fill="${k?'#2a1230':'#fff'}">${t}</text></g>`}
@@ -211,5 +220,5 @@ const marcheur=`<svg id="hiker" viewBox="-50 -75 100 90" aria-hidden="true"><g><
     </g></g></svg>`;
 /* place un décor pile sur les pixels de l'écran : sinon un trait fin apparaît entre deux décors. k : taille d'une unité */
 const caler=(i,k)=>{const d=globalThis.devicePixelRatio||1,r=v=>Math.round(v*d)/d,bas=r(i*ZH*k);return`bottom:${bas}px;height:${r((i===12?HT:(i+1)*ZH)*k)-bas}px`},hauteur=k=>{const d=globalThis.devicePixelRatio||1;return Math.round(HT*k*d)/d};
-return{zone,style,bout,caler,hauteur,chemin,long,PAS,ZH,HT,FIN,NZ:13,haut:i=>i===12?HS:ZH,marcheur,nom:(j,m=0)=>M[m].B[Math.min(3,Math.floor(j/30))].n,dessin:sp,M,outils:{P,C,L,G,E,S,V,TAILLE,mix}};
+return{zone,style,bout,caler,hauteur,chemin,long,PAS,ZH,HT,FIN,NZ:13,haut:i=>i===12?HS:ZH,marcheur,mont,nom:(j,m=0)=>mont(m).B[Math.min(3,Math.floor(j/30))].n,dessin:sp,M,outils:{P,C,L,G,E,S,V,TAILLE,mix}};
 })();

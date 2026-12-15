@@ -1,5 +1,5 @@
 'use strict';
-window.vAmbiance='4.6';
+window.vAmbiance='4.7';
 /* L'ambiance sonore de la route, fabriquée par le navigateur, sans aucun fichier son :
    le vent, la pluie, le grondement du volcan, les oiseaux, les grillons la nuit et le feu de camp.
    Ambiance.activer(oui) doit suivre un appui (le navigateur l'exige).

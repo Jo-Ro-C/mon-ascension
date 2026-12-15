@@ -1,5 +1,5 @@
 'use strict';
-window.vApp='4.6';
+window.vApp='4.7';
 {
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const CAT={corps:['Sport','#cf3519','<path d="M3 9v6M6.5 6.5v11M17.5 6.5v11M21 9v6M6.5 12h11"/>'],projet:['Travail','#2462c7','<path d="M4 20h16M6 16V9M11 16V4M16 16v-9"/>'],esprit:['Esprit','#7a3fb8','<path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1c3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14"/>'],vie:['Quotidien','#15795a','<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>'],addict:['Addiction','#b04a12','<path d="M10 14.500l-2.500 2.500a3.500 3.500 0 0 1-5-5l3-3M14 9.500l2.500-2.500a3.500 3.500 0 0 1 5 5l-3 3M8 3.500v2.500M3.500 8h2.500M16 20.500v-2.500M20.500 16h-2.500"/>']};
@@ -56,11 +56,15 @@ const quand=(d,w)=>fmt(d,{...(w?{weekday:'long'}:{}),day:'numeric',month:'long',
 /* quand arrivera-t-on au prochain sommet ? Au rythme réel (montées moins descentes) des 28 derniers jours, ou depuis le début s'il y en a moins.
    Renvoie null avant 7 jours de jeu, {lent} si on n'avance presque pas, sinon {d : date, W : jours observés}. */
 function arrivee(){
-  const W=Math.min(28,Math.round((dt(today)-dt(cfg.start))/864e5)),fin=(Math.floor(R.pos/FIN)+1)*FIN;if(W<7||fin>M.length*FIN)return null;
+  const W=Math.min(28,Math.round((dt(today)-dt(cfg.start))/864e5)),fin=(Math.floor(R.pos/FIN)+1)*FIN;if(W<7)return null;
   const v=(R.log[add(today,-1)].pos-(R.log[add(today,-W-1)]?.pos??0))/W,n=Math.ceil((fin-R.pos)/v)-(R.log[today].st==='ok'?0:1);
   return v<.1||n>730?{lent:true,W}:{d:add(today,Math.max(0,n)),W};
 }
-const camp=n=>!n?'au départ':n%Route.FIN?`au camp ${n}`:R.haut>n&&n<Route.M.length*Route.FIN?"au point d'atterrissage":'au sommet';
+/* ce qui emmène au sommet suivant : le parapente, la montgolfière au jour 600, puis la fusée */
+const engin=(p,phrase)=>{const e=p===5*FIN?'ta montgolfière':p>=6*FIN?'ta fusée':'ton parapente';return phrase?`${e[0].toUpperCase()+e.slice(1)} est prête`.replace('parapente est prête','parapente est prêt'):e};
+/* dans l'espace, le grimpeur passe en tenue d'astronaute, sauf s'il porte déjà un habit de la boutique */
+const tenueIci=m=>{const o=porte(cfg?.look);return m>=6&&!o.o?{...o,o:5}:o};
+const camp=n=>!n?'au départ':n%Route.FIN?`au camp ${n}`:R.haut>n?"au point d'atterrissage":'au sommet';
 
 /* ---- sauvegarde sur l'appareil, dans localStorage ----
    Chaque objectif, chaque case de chaque jour et les réglages portent leur heure de modification (t ou k) :
@@ -141,11 +145,11 @@ $('pile').innerHTML=Route.marcheur;const hik=$('hiker');
 let mt=0,pos=0,raf=0,vuL=null,vuP=0,vaste=null,taille=0,vol=false,prevu=0; /* mt : montagne affichée ; pos : jour sur cette montagne, de 0 à FIN */
 const large=()=>$('pile').clientWidth/400,grand=()=>$('hero').classList.contains('max');
 /* où dessiner le jour p : au sommet tant que le jour suivant n'a pas été atteint, sinon au pied de la montagne d'après */
-function lieu(p,haut){let m=Math.min(M.length-1,Math.floor(p/FIN)),j=p-m*FIN;if(m&&haut<=m*FIN){m--;j=FIN}return{m,j:Math.min(j,FIN)}}
+function lieu(p,haut){let m=Math.floor(p/FIN),j=p-m*FIN;if(m&&haut<=m*FIN){m--;j=FIN}return{m,j:Math.min(j,FIN)}}
 const effacerZones=()=>{for(const e of zones.values())e.remove();zones.clear()};
 function voir(){ /* ne garde dans la page que les décors proches de ce qu'on regarde */
   const k=large();if(!k)return;
-  const H=HT*k,s=$('scr'),bas=(H-s.scrollTop-s.clientHeight)/k,ht=(H-s.scrollTop)/k,a=Math.max(0,Math.floor((bas-250)/ZH)),b=Math.min(NZ-1,Math.floor((ht+250)/ZH)),v=s.clientWidth>k*400+20,[type,force]=M[mt].meteo;
+  const H=HT*k,s=$('scr'),bas=(H-s.scrollTop-s.clientHeight)/k,ht=(H-s.scrollTop)/k,a=Math.max(0,Math.floor((bas-250)/ZH)),b=Math.min(NZ-1,Math.floor((ht+250)/ZH)),v=s.clientWidth>k*400+20,[type,force]=Route.mont(mt).meteo;
   if(v!==vaste){vaste=v;effacerZones()}
   for(const[i,e]of zones)if(i<a-1||i>b+1){e.remove();zones.delete(i)}
   for(let i=a;i<=b;i++)if(!zones.has(i)){const e=document.createElement('div');e.className='zone';e.style.cssText=Route.caler(i,k);e.innerHTML=Route.zone(i,v,mt);$('pile').insertBefore(e,hik);zones.set(i,e);marquer(e)}
@@ -164,7 +168,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)voir()});
 /* l'envol, en plein écran, du sommet au pied de la montagne suivante */
 function senvoler(){
   const h=$('hero');vol=true;cancelAnimationFrame(raf);if(!grand())h.classList.add('max');document.body.style.overflow='hidden';document.querySelector('main').inert=true;$('dep').hidden=true;place(FIN);cadrer();
-  envol({hero:h,scr:$('scr'),homme:Grimpeur.vol(porte(cfg?.look)),toile:porte(cfg?.look).w,de:M[mt],vers:M[mt+1],k:large,
+  envol({hero:h,scr:$('scr'),homme:Grimpeur.vol(tenueIci(mt+1)),toile:mt===4?4:mt>4?9:porte(cfg?.look).w,de:Route.mont(mt),vers:Route.mont(mt+1),k:large,
     ici:()=>{const a=h.getBoundingClientRect(),b=$('pile').getBoundingClientRect(),k=large(),q=chemin(pos);return{x:b.left-a.left+q.x*k,y:b.bottom-a.top-q.a*k}},
     change:()=>{mt++;effacerZones();place(0);const k=large(),s=$('scr');s.scrollTop=HT*k-60*k-s.clientHeight*.62;voir()},
     fin:()=>{vol=false;h.classList.remove('max');document.body.style.overflow='';document.querySelector('main').inert=false;effacerZones();place(0);scene()}});
@@ -196,7 +200,7 @@ const icon=(c,done)=>`<span class="ic" style="--c:${CAT[c][1]}"><svg viewBox="0 
 const rows=new Map();let tabJ='';
 /* met le grimpeur de la route à la tenue enregistrée */
 let mise='';
-function habiller(){const o=porte(cfg?.look),x=JSON.stringify(o);if(x===mise)return;mise=x;hik.querySelector('.b').innerHTML=Grimpeur.marche(o);if(Route.style(o.t,o.w,Camp.petit(o))){effacerZones();if(vuL!==null)voir()}}
+function habiller(){const o=tenueIci(cfg&&R?lieu(R.pos,R.haut).m:0),x=JSON.stringify(o);if(x===mise)return;mise=x;hik.querySelector('.b').innerHTML=Grimpeur.marche(o);if(Route.style(o.t,o.w,Camp.petit(o))){effacerZones();if(vuL!==null)voir()}}
 let enRaz=false;
 function draw(){
   if(!live&&!cfg)return;
@@ -204,7 +208,7 @@ function draw(){
   $('start').hidden=!pk;if(pk)config();$('nav').hidden=pk;for(const v of['jour','journal','succes','boutique','regles'])$('v-'+v).hidden=pk||v!==view;
   document.querySelectorAll('#nav button').forEach(b=>b.dataset.v===view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   if(joue()&&cfg.rules.at(-1).rest.length>REPOS)return setRule({rest:cfg.rules.at(-1).rest.slice(0,REPOS)});
-  steps();drawRest();offer();abri();$('bil').hidden=pk||view!=='jour'||!aLire();$('deja').hidden=!!cfg||!!moi;drawWhy();drawCarn();if(pk)return;
+  steps();drawRest();offer();abri();$('bil').hidden=pk||view!=='jour'||!aLire();$('deja').hidden=!!cfg||!!moi;drawWhy();drawCarn();if(pk)return;if(R.haut>=4*FIN&&!toitVu()&&!vol&&!enToit){enToit=1;setTimeout(()=>{enToit=0;if(!toitVu()&&!document.querySelector('dialog[open]'))toit()},900)}
   if(view==='jour')drawDay();if(view==='journal')drawLog();if(view==='succes')drawSuc();if(view==='boutique')drawBou();if($('dCa').open)drawCamp();$('boN').textContent=nf(solde());$('bourse').setAttribute('aria-label',`${pl(solde(),'pièce')}, ouvrir la boutique`);if(view==='regles'){$('rMin').textContent=rule().min;$('rJok').textContent=rule().jok;drawVac()}pastille();
 }
 function drawDay(){
@@ -215,9 +219,9 @@ function drawDay(){
   const pass=!g.miss&&(g.need>0||g.n>0);$('gate').className=pass?'ok':'';
   $('pips').innerHTML=Array.from({length:Math.max(g.need,1)},(_,i)=>`<i class="${i<g.n?'on':''}"></i>`).join('');
   let t,s;
-  if(pass){const so=isT&&g.pos%FIN===0&&g.pos;const pi=` et +${Boutique.GAINS.jour} pièces`;t=so?'Sommet atteint !':isT?`Jour ${g.pos} atteint`:'Journée validée';s=`${pl(g.n,'objectif')} ${g.n>1?'faits':'fait'}, +${g.gain} XP${g.st==='ok'?pi:''}.${isT?" Les objectifs en plus rapportent toujours de l'XP.":''}`;if(so&&so<M.length*FIN)s=`${pl(g.n,'objectif')} ${g.n>1?'faits':'fait'}, +${g.gain} XP${pi}. Ton parapente est prêt : valide ta prochaine journée pour t'envoler.`;else if(isT&&g.st==='ok'){const p=arrivee();if(p?.d)s+=` À ce rythme, tu arrives au sommet vers le ${quand(p.d)}.`}}
+  if(pass){const so=isT&&g.pos%FIN===0&&g.pos;const pi=` et +${Boutique.GAINS.jour} pièces`;t=so?'Sommet atteint !':isT?`Jour ${g.pos} atteint`:'Journée validée';s=`${pl(g.n,'objectif')} ${g.n>1?'faits':'fait'}, +${g.gain} XP${g.st==='ok'?pi:''}.${isT?" Les objectifs en plus rapportent toujours de l'XP.":''}`;if(so)s=`${pl(g.n,'objectif')} ${g.n>1?'faits':'fait'}, +${g.gain} XP${pi}. ${engin(so,1)} : valide ta prochaine journée pour partir.`;else if(isT&&g.st==='ok'){const p=arrivee();if(p?.d)s+=` À ce rythme, tu arrives au sommet vers le ${quand(p.d)}.`}}
   else if(!g.need){t='Rien à valider';s='Aucun objectif prévu : tu restes où tu es.'}
-  else if(isT){t=`Encore ${pl(g.miss,'objectif')} pour atteindre le jour\u00a0${g.av+1}`;s=g.off?'Joker posé : tu ne redescendras pas ce soir.':g.vac?`En vacances jusqu'au ${quand(vacance(cur).to,1)} : tu ne redescends pas. Si tu fais tes objectifs, tu montes quand même.`:g.doux?'Journée de reprise : tu ne redescendras pas ce soir. Fais ce que tu peux, en commençant par le plus facile.':g.rest?"Jour de repos : tu ne redescendras pas si tu t'arrêtes là.":g.free?'Premier jour : rien à perdre ce soir, prends tes marques.':g.av&&g.av%FIN===0&&R.haut===g.av&&g.av<M.length*FIN?"Tu es au sommet et ton parapente est prêt. Valide ta journée pour t'envoler.":g.av>g.camp?`Sinon tu redescends ${camp(g.camp)} à minuit.`:`Tu es ${camp(g.camp)} : tu ne peux pas descendre plus bas.`}
+  else if(isT){t=`Encore ${pl(g.miss,'objectif')} pour atteindre le jour\u00a0${g.av+1}`;s=g.off?'Joker posé : tu ne redescendras pas ce soir.':g.vac?`En vacances jusqu'au ${quand(vacance(cur).to,1)} : tu ne redescends pas. Si tu fais tes objectifs, tu montes quand même.`:g.doux?'Journée de reprise : tu ne redescendras pas ce soir. Fais ce que tu peux, en commençant par le plus facile.':g.rest?"Jour de repos : tu ne redescendras pas si tu t'arrêtes là.":g.free?'Premier jour : rien à perdre ce soir, prends tes marques.':g.av&&g.av%FIN===0&&R.haut===g.av?`Tu es au sommet. ${engin(g.av,1)} : valide ta journée pour partir.`:g.av>g.camp?`Sinon tu redescends ${camp(g.camp)} à minuit.`:`Tu es ${camp(g.camp)} : tu ne peux pas descendre plus bas.`}
   else{t=`${g.n} sur ${g.need} ${g.need>1?'objectifs':'objectif'}`;s=g.off?'Joker posé : tu es resté où tu étais.':g.vac?'En vacances : tu es resté où tu étais.':g.doux?'Journée de reprise : tu es resté où tu étais.':g.rest?'Jour de repos : tu es resté où tu étais.':g.free?'Premier jour : rien de perdu.':`${g.av>g.pos?`Tu es redescendu ${camp(g.pos)}.`:`Tu es resté ${camp(g.pos)}.`}`}
   if(!isT)s+=' Une journée passée ne se modifie plus.';
   if(isT&&y&&y.st==='miss'&&y.av>y.pos)s+=` Hier : ${y.n} sur ${y.need}, retour ${camp(y.pos)}.`;
@@ -421,7 +425,7 @@ addEventListener('resize',()=>{if($('dTu').open)placerTu()});
 $('tuR').onclick=()=>tuto();
 function drawLog(){
   $('stats').innerHTML=[[R.run,R.run>1?"jours d'affilée":"jour d'affilée"],[R.rec,'record de série'],[R.valid,R.valid>1?'jours validés':'jour validé'],[R.haut,'jour le plus haut']].map(([n,t])=>`<div><b class="num">${nf(n)}</b><span class="mute">${t}</span></div>`).join('');
-  const p=arrivee(),fin=(Math.floor(R.pos/FIN)+1)*FIN,rs=fin-R.pos;$('pv').hidden=fin>M.length*FIN;
+  $('toV').hidden=R.haut<4*FIN;const p=arrivee(),fin=(Math.floor(R.pos/FIN)+1)*FIN,rs=fin-R.pos;$('pv').hidden=false;
   $('pv').innerHTML=p?.d?`<b>Sommet prévu vers le ${quand(p.d)}</b><p class="mute">Encore ${pl(rs,'journée')} ${rs>1?'réussies':'réussie'}. C'est ton rythme ${p.W>=28?'des 4 dernières semaines':'depuis le début'}, descentes comprises.</p>`:`<b>Ton arrivée au sommet</b><p class="mute">${p?'Valide quelques journées de suite et tu verras ici quand tu arriveras au sommet.':'Après une semaine de jeu, tu verras ici quand tu arriveras au sommet.'}</p>`;
   if(month<cfg.start.slice(0,7))month=cfg.start.slice(0,7);
   $('mT').textContent=fmt(month+'-01',{month:'long',year:'numeric'});$('mP').disabled=month<=cfg.start.slice(0,7);$('mN').disabled=month>=today.slice(0,7);
@@ -450,11 +454,12 @@ function succes(){
   const fois=(x,n)=>n>1?`${x}, ${n} fois`:x,OBJ=[10,25,50,100,250,500,1000];
   return[
    ['La route',[
-    b('jour','Grimpeur',n=>`Atteindre le jour ${n}`,h,[1,10,25,50,75,100,120,150,200,250,300,400,480],'pitonN','#8fb9e0',{flou:FIN}),
+    b('jour','Grimpeur',n=>`Atteindre le jour ${n}`,h,[1,10,25,50,75,100,120,150,200,250,300,400,480,600,720,840,1000],'pitonN','#8fb9e0',{flou:FIN}),
     b('camp','Campeur',n=>n>1?`Atteindre ${n} camps`:'Atteindre ton premier camp',Math.floor(h/10),[1,3,6,9,12,20,30,48],'tente','#5fae7a',{flou:12}),
     b('decor','Explorateur',n=>`Découvrir ${n} décors`,decors,[2,3,4,6,8,12,16],'cerf','#a9d8a0',{flou:4}),
     u('r120','Au sommet','Atteindre le sommet, au jour 120',h,120,'sommet','#5a9ade'),
-    c(1,'r121','Premier envol',"S'envoler vers une nouvelle montagne",121,'voile','#8fc4ee'),c(2,'r240','Roi de la jungle','Atteindre le sommet de la jungle',240,'temple','#7cc9a5'),c(3,'r360','Maître du désert','Atteindre le sommet du désert',360,'pyramide','#f0926a'),c(4,'r480','Cœur de volcan','Atteindre le sommet du volcan',480,'cone','#f2b08c')]],
+    c(1,'r121','Premier envol',"S'envoler vers une nouvelle montagne",121,'voile','#8fc4ee'),c(2,'r240','Roi de la jungle','Atteindre le sommet de la jungle',240,'temple','#7cc9a5'),c(3,'r360','Maître du désert','Atteindre le sommet du désert',360,'pyramide','#f0926a'),c(4,'r480','Le Toit du monde','Gravir les 4 montagnes, jusqu\'au sommet du volcan',480,'cone','#f2b08c'),
+    c(5,'r600','Au-dessus des nuages','Atteindre la cité céleste, au jour 600',600,'chateau','#e6dcf5'),c(6,'r720','Dans les étoiles',"Atteindre le bord de l'espace, au jour 720",720,'fusee','#3f4596'),c(7,'r840','Nouvelle galaxie','Passer le premier portail, au jour 840',840,'portailE','#2a1660')]],
    ['La régularité',[
     b('serie','Inarrêtable',n=>`${n} jours validés d'affilée`,R.rec,[3,7,14,30,60,100,200,365],'feu','#4a3570'),
     b('valid','Assidu',n=>`${n} jours validés en tout`,R.valid,[5,15,30,60,100,200,365,500],'maison','#a8d4ea'),
@@ -503,7 +508,7 @@ $('suL').onclick=e=>{const k=e.target.closest('button')?.dataset.s,b=k&&succes()
   $('dSc').showModal();$('dSc').scrollTop=0;cadres($('suF'))};
 $('suX').onclick=()=>$('dSc').close();
 /* ---- la boutique : les pièces sont recalculées depuis le journal, seuls les achats sont enregistrés (cfg.achats) ---- */
-const PIECE=$('bourse').querySelector('svg').outerHTML,gagne=()=>{const g=Boutique.GAINS;return R.valid*g.jour+Math.floor(R.haut/10)*g.camp+Math.floor(R.haut/FIN)*g.sommet+obtenus().length*g.medaille+R.envP*g.envie};
+const PIECE=$('bourse').querySelector('svg').outerHTML,gagne=()=>{const g=Boutique.GAINS;return R.valid*g.jour+Math.floor(R.haut/10)*g.camp+Math.floor(R.haut/FIN)*g.sommet+(R.haut>=4*FIN?g.toit:0)+obtenus().length*g.medaille+R.envP*g.envie};
 const solde=()=>cfg&&R?Math.max(0,gagne()-Object.values(cfg.achats||{}).reduce((a,p)=>a+p,0)):0;
 function possede(a){return!a||a.prix===0||joue()&&!!R&&(a.prix?!!cfg.achats&&a.id in cfg.achats:obtenus().some(b=>b.id===a.med))}
 /* la tenue, sans ce qui n'appartient pas au joueur */
@@ -520,7 +525,7 @@ function vitrine(a,o){ /* l'article seul pour la liste (sans o), ou essayé sur 
 }
 function drawBou(){
   const s=solde(),g=Boutique.GAINS,ici=porte(cfg.look);$('boT').innerHTML=`${PIECE}<b class="num">${nf(s)}</b> ${s>1?'pièces':'pièce'}`;
-  $('boG').innerHTML=[['Journée réussie',g.jour],['Nouveau camp',g.camp],['Nouvelle médaille',g.medaille],['Sommet',g.sommet],...(quests.some(add_)?[['Envie passée',g.envie]]:[])].map(([n,p])=>`<li><b class="num">+${p}</b> ${n}</li>`).join('');
+  $('boG').innerHTML=[['Journée réussie',g.jour],['Nouveau camp',g.camp],['Nouvelle médaille',g.medaille],['Sommet',g.sommet],['Le Toit du monde, au jour 480',g.toit],...(quests.some(add_)?[['Envie passée',g.envie]]:[])].map(([n,p])=>`<li><b class="num">+${p}</b> ${n}</li>`).join('');
   $('boL').innerHTML=Boutique.RAYONS.map(r=>`<h3>${r.nom}</h3>${r.quoi?`<p class="mute">${r.quoi}</p>`:''}${r.nom==='Campement'?'<button type="button" class="alt plein" data-camp>Voir mon camp</button>':''}${cartes(r.l,ici)}`).join('');
   cadres($('boL'));
 }
@@ -529,20 +534,21 @@ const chez=a=>'eflnd'.includes(a.k),cartes=(l,ici)=>`<ul class="rayon">${l.map(a
 /* ---- Mon camp : le campement en grand, là où se trouve le grimpeur ---- */
 let soir=null;const ciel=Meteo($('caM'));
 function drawCamp(){
-  const{m,j}=lieu(R.pos,R.haut),ici=porte(cfg.look),[type,force]=M[m].meteo,n=R.pos-R.pos%10,s=solde(),l=Boutique.RAYONS.find(r=>r.nom==='Campement').l;
-  $('caS').innerHTML=Camp.scene({m,j,look:ici,nuit:soir});ciel.regler(type,calm.matches?0:force(j));$('caV').classList.toggle('nuit',soir);
+  const{m,j}=lieu(R.pos,R.haut),ici=porte(cfg.look),[type,force]=Route.mont(m).meteo,n=R.pos-R.pos%10,s=solde(),l=Boutique.RAYONS.find(r=>r.nom==='Campement').l;
+  $('caS').innerHTML=Camp.scene({m,j,look:tenueIci(m),nuit:soir});ciel.regler(type,calm.matches?0:force(j));$('caV').classList.toggle('nuit',soir);
   $('caP').textContent=j>=FIN?`Au sommet · jour ${R.pos}`:`${Route.nom(Math.floor(j),m)} · ${!R.pos?'départ':j&&R.pos===n?`camp ${n}`:`jour ${R.pos}`}`;
   $('caN').textContent=soir?'Voir le jour':'Voir la nuit';$('caI').innerHTML=`${PIECE}<b class="num">${nf(s)}</b> <span>${s>1?'pièces':'pièce'}</span>`;
   $('caL').innerHTML=`<h3>Ton abri</h3>${cartes(l.filter(a=>a.k==='e'),ici)}<h3>La déco</h3>${cartes(l.filter(a=>a.k!=='e'),ici)}`;ambiance();
 }
 /* ---- l'ambiance sonore : coupée au départ ; le choix est gardé sur l'appareil ---- */
 const SON='ascension.son',sonOn=()=>{try{return localStorage.getItem(SON)==='1'}catch{return false}};
-const NIDS=[[1,.8,.3,0],[1,1,.8,.5],[.5,.25,.1,0],[.4,.15,0,0]]; /* oiseaux, par montagne et par décor */
+const NIDS=[[1,.8,.3,0],[1,1,.8,.5],[.5,.25,.1,0],[.4,.15,0,0],[.6,.5,.4,.3],[.15,0,0,0],[0,0,0,0]]; /* oiseaux, par montagne et par décor */
 function ambiance(){
   if(!sonOn()||!joue()||!R)return Ambiance.regler(null);if(vol)return Ambiance.regler({vent:.9});
-  const{m,j}=lieu(R.pos,R.haut),k=Math.min(3,Math.floor(j/30)),[type,force]=M[m].meteo,f=Math.max(0,Math.min(1,force(j)||0)),haut=j>=FIN;
-  if($('dCa').open)return Ambiance.regler({vent:haut?.5:.12,oiseaux:soir||haut?0:NIDS[m][k]*.6,tropical:m===1,grillons:soir&&!haut?1:0,feu:porte(cfg.look).f?1:0});
-  Ambiance.regler({vent:(haut?.75:.25+.25*k/3)+(type==='neige'||type==='sable'?.5*f:0),pluie:type==='pluie'?.15+.6*f:0,grondement:type==='braises'?.15+.7*f:0,oiseaux:haut?0:NIDS[m][k],tropical:m===1});
+  const{m,j}=lieu(R.pos,R.haut),k=Math.min(3,Math.floor(j/30)),[type,force]=Route.mont(m).meteo,f=Math.max(0,Math.min(1,force(j)||0)),haut=j>=FIN;
+  const ni=NIDS[Math.min(m,6)];if(m>=6)return Ambiance.regler({vent:.05,grondement:.08,feu:$('dCa').open&&porte(cfg.look).f?1:0});
+  if($('dCa').open)return Ambiance.regler({vent:haut?.5:.12,oiseaux:soir||haut?0:ni[k]*.6,tropical:m===1,grillons:soir&&!haut?1:0,feu:porte(cfg.look).f?1:0});
+  Ambiance.regler({vent:(haut?.75:.25+.25*k/3)+(type==='neige'||type==='sable'?.5*f:0),pluie:type==='pluie'?.15+.6*f:0,grondement:type==='braises'?.15+.7*f:0,oiseaux:haut?0:ni[k],tropical:m===1});
 }
 const HP='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500h3.500L12 5.500v13L7.500 14.500H4z"/>';
 function sonBtn(){const on=sonOn();$('son').setAttribute('aria-pressed',on);$('son').setAttribute('aria-label',on?'Couper le son de la route':'Activer le son de la route');$('son').innerHTML=HP+(on?'<path d="M15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></svg>':'<path d="M16 9.500l5 5M21 9.500l-5 5"/></svg>')}
@@ -603,6 +609,32 @@ $('vaL').onclick=e=>{const b=e.target.closest('button');if(!b||!ok())return;cons
   cfg={...cfg,vac:v.from<=today?avant.map(x=>x===v?{...x,to:today}:x):avant.filter(x=>x!==v)};save();draw();
   toast(v.from<=today?'Tes vacances se terminent ce soir':'Vacances annulées',()=>{cfg={...cfg,vac:avant};save();draw()})};
 
+/* ---- la cérémonie du Toit du monde, au jour 480 : une fois par partie (ascension.toit), puis depuis le journal ---- */
+let enToit=0,toR=0;const TOIT='ascension.toit',toitVu=()=>{try{const v=localStorage.getItem(TOIT);return v===idCar()||v==='non'}catch{return true}}; /* « non » : jamais en automatique (tests) */
+function duree_(a,b){const n=Math.round((dt(b)-dt(a))/864e5),mo=Math.round(n/30.4);return n<60?pl(n,'jour'):mo<12?`${mo} mois`:`${Math.floor(mo/12)} an${mo>=24?'s':''}${mo%12?` et ${mo%12} mois`:''}`}
+function toit(){
+  if(!joue()||R.haut<4*FIN)return;try{localStorage.setItem(TOIT,idCar())}catch{}
+  const A=quests.filter(add_),eco=A.reduce((a,q)=>a+(q.cout?R.tenir[q.id].jours*q.cout:0),0),faits=Object.values(days).reduce((a,D)=>a+Object.keys(D.done||{}).length,0),fin=R.par[4*FIN]||today;
+  $('toC').innerHTML=[[duree_(cfg.start,fin),`de route, commencée le ${quand(cfg.start)}`],[nf(R.valid),'journées réussies'],[pl(R.rec,'jour'),'ta plus longue série'],[`Niveau ${R.l}`,`${nf(R.xp)} XP gagnés`],
+    ...(R.envies?[[nf(R.envies),R.envies>1?'envies laissées passer':'envie laissée passer']]:[]),...(eco?[[euros(eco),'économisés']]:[]),[nf(faits),'objectifs cochés'],[nf(obtenus().length),'médailles']]
+    .map(([b,t])=>`<div><b class="num">${esc(b)}</b><span>${esc(t)}</span></div>`).join('');
+  const x=lireCar(),l=Object.keys(x.e).map(Number).filter(c=>c<=4*FIN).sort((a,b)=>a-b);
+  $('toN').textContent=l.length?'Tu relis tes phrases, du premier camp au sommet du volcan.':'Ton carnet est vide pour l\'instant : il continue au prochain camp, au-dessus des nuages.';
+  $('toL').innerHTML=l.map(c=>`<li><b>${nomCamp(c)}</b><p></p></li>`).join('');l.forEach((c,i)=>{$('toL').children[i].querySelector('p').textContent=x.e[c].t||'(une photo)'});
+  $('toGo').textContent=R.pos===4*FIN?'Continuer':'Fermer';$('toS').hidden=R.pos!==4*FIN;
+  etapeTo(0);$('dTo').showModal();
+}
+function etapeTo(n){document.querySelectorAll('#dTo .toE').forEach((e,i)=>e.classList.toggle('on',i===n));document.querySelectorAll('#toP i').forEach((e,i)=>e.classList.toggle('on',i===n));$('dTo').scrollTop=0;if(n===0)feux();document.querySelector('#dTo .toE.on h2').focus()}
+function feux(){
+  cancelAnimationFrame(toR);const c=$('toF'),d=devicePixelRatio||1;c.width=c.clientWidth*d;c.height=c.clientHeight*d;const g=c.getContext('2d'),P=[],CO=['#ffc52e','#ff8466','#ffffff','#45c4dd','#c48bff'];let n=0;
+  const boum=()=>{const x=(.15+Math.random()*.7)*c.width,y=(.1+Math.random()*.35)*c.height,col=CO[Math.random()*CO.length|0];for(let i=0;i<46;i++){const a=i/46*Math.PI*2,v=(1.4+Math.random()*1.6)*d;P.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:1,col})}};
+  if(calm.matches)return;
+  const tour=()=>{if(!$('dTo').open)return;if(n++%40===0&&n<400)boum();g.clearRect(0,0,c.width,c.height);
+    for(let i=P.length-1;i>=0;i--){const p=P[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.025*d;p.vx*=.985;p.l-=.012;if(p.l<=0){P.splice(i,1);continue}g.globalAlpha=p.l;g.fillStyle=p.col;g.beginPath();g.arc(p.x,p.y,2.2*d,0,7);g.fill()}
+    g.globalAlpha=1;toR=requestAnimationFrame(tour)};tour();
+}
+$('dTo').onclick=e=>{const b=e.target.closest('[data-o]');if(b)etapeTo(+b.dataset.o)};$('toGo').onclick=()=>$('dTo').close();$('dTo').onclose=()=>cancelAnimationFrame(toR);$('toV').onclick=toit;
+
 /* ---- le bon retour : après plusieurs jours sans ouvrir le jeu (et sans rien cocher ailleurs), un accueil bienveillant.
    Le jour du retour est une « journée de reprise » (cfg.doux) : on ne peut pas redescendre ce soir-là. Une fois tous les 14 jours au plus. ---- */
 const OUV='ascension.ouvert';
@@ -641,7 +673,7 @@ const photos=(mode,k,v)=>base().then(db=>new Promise((ok_,ko)=>{const t=db.trans
 const clePh=c=>`${idCar()}|${c}`;
 /* la photo est réduite à 1280 px et en JPEG avant d'être gardée */
 const reduire=f=>new Promise((ok_,ko)=>{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{URL.revokeObjectURL(u);const k=Math.min(1,1280/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(i.naturalWidth*k);c.height=Math.round(i.naturalHeight*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);c.toBlob(b=>b?ok_(b):ko(),'image/jpeg',.82)};i.onerror=()=>{URL.revokeObjectURL(u);ko()};i.src=u});
-const dernierCamp=()=>R?R.haut-R.haut%10:0,nomCamp=c=>c%FIN?`Camp ${c}`:`Sommet : ${M[c/FIN-1].nom.toLowerCase()}`;
+const dernierCamp=()=>R?R.haut-R.haut%10:0,nomCamp=c=>c%FIN?`Camp ${c}`:`Sommet : ${Route.mont(c/FIN-1).nom.toLowerCase()}`;
 function drawCarn(){
   const c=dernierCamp(),x=joue()&&view==='jour'&&c>0?lireCar():null,on=!!x&&!x.e[c]&&!x.vu.includes(c);$('carn').hidden=!on;if(!on)return;
   const so=c%FIN===0;$('knT').textContent=so?'Sommet atteint !':`Camp ${c} : une phrase pour ton carnet`;

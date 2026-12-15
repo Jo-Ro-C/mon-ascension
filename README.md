@@ -11,6 +11,7 @@ C'est un site statique. Par défaut, chaque partie reste sur l'appareil du joueu
 | `index.html` | La page |
 | `route.js` | Le dessin de la route : décors, chemin, étapes, grimpeur |
 | `montagnes.js` | Les montagnes 2 à 4 : jungle, désert, volcan |
+| `ciel.js` | Après le volcan : au-dessus des nuages (481 à 600), le ciel de nuit (601 à 720), puis l'espace (dès 721). Même format que `montagnes.js`, avec en plus `titre` (le titre de l'envol) et `voile:false` (pas de parapente au sommet) |
 | `meteo.js` | Neige, pluie, sable et braises |
 | `grimpeur.js` | Le grimpeur et sa garde-robe (`LISTES`) ; la tenue choisie est dans `cfg.look` |
 | `vol.js` | L'envol en parapente vers la montagne suivante |
@@ -51,7 +52,9 @@ C'est un site statique. Par défaut, chaque partie reste sur l'appareil du joueu
 - Le bon retour : `retour()` compare la date d'ouverture gardée sur l'appareil (`ascension.ouvert`). Après 3 jours ou plus sans ouverture ni objectif coché, il accueille le joueur et fait du jour une journée de reprise (`cfg.doux`, sans descente possible), une fois tous les 14 jours au plus.
 - `B` dans `route.js` : les quatre décors, trente jours chacun. `ZONES` : ce qu'on pose dans chaque tranche de dix jours.
 - `lieu()` dans `app.js` dit sur quelle montagne dessiner un jour. Le passage au jour suivant un sommet lance `senvoler()`.
-- Après le jour 480, les jours continuent de compter mais le grimpeur reste au dernier sommet.
+- La route n'a pas de fin : `Route.mont(m)` donne la montagne m ; au-delà de la dernière (l'espace), elle la recopie avec ses couleurs tournées d'un cran (« galaxie 2 », « galaxie 3 »…). Utiliser toujours `Route.mont(m)`, jamais `Route.M[m]`.
+- Les envols : parapente (voile choisie), montgolfière au jour 600, fusée à partir du jour 720 (`toile` 9 dans `vol.js`). Dans l'espace, le grimpeur porte la tenue d'astronaute s'il n'a pas d'habit (`tenueIci`).
+- La cérémonie du Toit du monde, au jour 480 : `toit()`, une fois par partie sur chaque appareil (`ascension.toit`), puis depuis le journal. Elle donne la médaille `r480`, 1 000 pièces (`GAINS.toit`), la voile dorée et le Bébé dragon. Les camps de « Mon camp » pour les nouvelles étapes sont dans `LIEUX` (`camp.js`).
 - `config()` dans `app.js` : la première configuration, en quatre étapes (accueil, grimpeur, objectifs, rythme), sans la route.
 - `LIM` : les limites des réglages.
 

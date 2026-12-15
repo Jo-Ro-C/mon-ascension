@@ -1,6 +1,6 @@
 /* Le campement : les abris, la déco et l'arrière-plan de chaque décor de la route.
    Chaque dessin a sa base en (0,0). Pour un abri, jour est le corps et nuit ce qui s'allume, dessiné par-dessus l'ombre de la nuit. */
-window.vCamp='4.6';
+window.vCamp='4.7';
 const Camp=(()=>{
   const{P,C,L,G,E,S,V,mix}=Route.outils,FIN=Route.FIN,sp=n=>(V[n]||S[n])(),fen=(x,y,w,h)=>P(`M${x},${y}h${w}v${h}h${-w}z`,'#ffe08a'),lueur=(x,y,r,o=.5)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="url(#lu)" opacity="${o}"/>`;
   /* dans l'ordre de Grimpeur.LISTES.e */
@@ -41,19 +41,31 @@ const Camp=(()=>{
     {ciel:['#8fa4b5','#efe2c8'],loin:['pitonB','cone','pitonB'],co:'#77805a',mi:['arbreV','sapinJ','mortG'],v:[['cone',112,326,2.2],['arbreV',30,334,1.9],['arbreV',378,332,2]],pe:['fougereV','rocheN','touffe','fougereV']},
     {ciel:['#7cb4c6','#f7e8ca'],loin:['pitonB','cone','pitonB'],co:'#bda27e',mi:['mortG','geyser','rocher'],v:[['geyser',120,336,1.7],['geyser',28,330,1.3],['source',74,350,.8],['mortG',376,332,1.7]],pe:['touffeS','rocher','sourceV','touffeS']},
     {ciel:['#3c1a38','#d9603a'],loin:['cone','pitonV','cone'],mer:['#ff7a1f','#ffc52e'],co:'#503b48',mi:['mort','rocheN','pitonV'],v:[['cone',104,330,2.1],['mort',26,338,1.5],['mort',378,334,1.7]],pe:['rocheN','obsid','oeufs','rocheN']},
-    {ciel:['#220c28','#c2452c'],loin:['pitonV','obsid','pitonV'],mer:['#ff6a1a','#ffc52e'],co:'#5a2a33',mi:['obsid','pitonV','mort'],v:[['pitonV',40,330,1.8],['obsid',152,330,1.3],['dragon',106,346,1.05],['pitonV',378,328,1.8]],pe:['rocheN','bassin','oeufs','rocheN']}]];
+    {ciel:['#220c28','#c2452c'],loin:['pitonV','obsid','pitonV'],mer:['#ff6a1a','#ffc52e'],co:'#5a2a33',mi:['obsid','pitonV','mort'],v:[['pitonV',40,330,1.8],['obsid',152,330,1.3],['dragon',106,346,1.05],['pitonV',378,328,1.8]],pe:['rocheN','bassin','oeufs','rocheN']}],[
+    {ciel:['#7fb8ee','#eaf4ff'],loin:['ile'],co:'#e6f0fd',mi:['nuageT','arbreC','nuageT'],v:[['montgolfiere',60,330,1.4],['ile',150,326,1.3],['arbreC',372,336,1.6]],pe:['etincelleO','nuageT','etincelleO','nuageT']},
+    {ciel:['#f3a9c9','#fff0f6'],loin:['ile','ile'],co:'#f6dcea',mi:['ile','arbreC'],v:[['ile',40,326,1.8],['baleine',150,290,1.3],['arbreC',376,334,1.6]],pe:['etincelle','nuageT','etincelle','nuageT']},
+    {ciel:['#9a8af0','#f2efff'],loin:['arcciel','ile'],co:'#e3ddff',mi:['colonnes','ile','arbreC'],v:[['arcciel',110,334,2],['colonnes',30,340,1.3],['montgolfiere',372,318,1.4]],pe:['etincelle','nuageT','etincelle','nuageT']},
+    {ciel:['#f0b35e','#fff6e0'],loin:['chateau','ile','chateau'],co:'#fff0d6',mi:['colonnes','chateau'],v:[['chateau',104,330,1.5],['portail',30,338,1.2],['colonnes',378,336,1.4]],pe:['etincelleO','nuageT','etincelleO','nuageT']}],[
+    {ciel:['#5b4aa8','#f6b3c6'],loin:['ileN'],co:'#c9a9dc',mi:['arbreCN','ileN','nuageN'],v:[['montgolfiereN',60,320,1.4],['ileN',150,326,1.3],['arbreCN',372,336,1.6]],pe:['lanterne','nuageN','etoileJ','nuageN']},
+    {ciel:['#1f1f5c','#5c5bb0'],loin:['ileN','lanterne'],co:'#4d4ca3',mi:['lanterne','ileN','lanterneR'],v:[['chateauN',110,330,1.5],['lanterne',40,290,1.8],['lanterneR',350,280,1.8]],pe:['lanterne','etoile','lanterneR','etoile'],vide:1},
+    {ciel:['#0d1440','#2f8f8a'],loin:['ileN'],co:'#272d6c',mi:['ileN','etoiles'],v:[['lune',330,220,1.6],['ileN',60,330,1.6]],pe:['etoile','etoiles','etoile','etoileJ'],vide:1},
+    {ciel:['#05061a','#2a2470'],loin:['asteroide','planeteB'],co:'#14163c',mi:['asteroide','etoiles'],v:[['satellite',110,250,1.4],['asteroide',40,340,1.5],['fusee',378,338,1.4]],pe:['etoile','etoiles','etoileJ','etoile'],vide:1}],[
+    {ciel:['#020210','#1a1648'],loin:['rocheL','cratere'],co:'#7b7d94',mi:['rocheL','cratere'],v:[['planeteB',330,200,1.6],['drapeauL',60,340,1.4],['rover',380,344,1.3]],pe:['cratere','rocheL','cratere','etoile'],vide:1},
+    {ciel:['#0b0620','#3a1a6a'],loin:['planete','planeteB'],co:'#28184a',mi:['asteroide','planeteB'],v:[['planete',310,220,2],['station',90,250,1.4],['asteroide',40,342,1.4]],pe:['etoile','asteroide','etoiles','etoile'],vide:1},
+    {ciel:['#1a0830','#c84fb0'],loin:['cristalE','cristalR'],co:'#33114c',mi:['cristalE','planteA','cristalR'],v:[['cristalE',40,336,1.8],['ovni',300,230,1.6],['planteA',378,340,1.6]],pe:['planteA','etoile','cristalR','etoile'],vide:1},
+    {ciel:['#020210','#2a2470'],loin:['planeteV','etoiles'],co:'#0d0b2a',mi:['etoiles','asteroide'],v:[['portailE',300,240,2],['planete',70,250,1.4],['comete',190,170,1.6]],pe:['etoile','etoiles','etoileJ','etoile'],vide:1}]];
 
   let nb=0;
   /* le campement en grand. m : montagne, j : jour sur cette montagne (0 à FIN), look : la tenue du grimpeur, avec son campement */
   function scene({m=0,j=0,look={},nuit=false,cadre='xMidYMax meet',vue='0 40 400 500'}){
-    const t=Grimpeur.lire(look),mo=Route.M[m],B=mo.B,sm=mo.som,som=j>=FIN,r=Math.min(3,Math.floor(j/30)),b=LIEUX[m][r],k=(j%30)/10,sols=B[r].s,s1=som?sols[3]:mix(sols[Math.min(3,Math.floor(k))],sols[Math.min(3,Math.floor(k)+1)],k%1),id=++nb,ciel=som?sm.ciel:b.ciel,abri=ABRIS[t.e];
+    const t=Grimpeur.lire(look),mo=Route.mont(m),B=mo.B,sm=mo.som,som=j>=FIN,r=Math.min(3,Math.floor(j/30)),b=LIEUX[Math.min(m,LIEUX.length-1)][r],k=(j%30)/10,sols=B[r].s,s1=som?sols[3]:mix(sols[Math.min(3,Math.floor(k))],sols[Math.min(3,Math.floor(k)+1)],k%1),id=++nb,ciel=som?sm.ciel:b.ciel,abri=ABRIS[t.e];
     const AX=248,AY=398,AK=2.1,FX=178,FY=478;let o='',lu='',an='',h=97+m*31+r*7;const al=()=>(h=h*16807%2147483647)/2147483647;
     const defs=`<defs><linearGradient id="ci" x2="0" y2="1"><stop stop-color="${nuit?mix(ciel[0],'#10123f',.86):ciel[0]}"/><stop offset="1" stop-color="${nuit?mix(ciel[1],'#34357c',.8):ciel[1]}"/></linearGradient><linearGradient id="so" x2="0" y2="1"><stop stop-color="${mix(s1,'#ffffff',.1)}"/><stop offset="1" stop-color="${mix(s1,som?sm.are[2]:B[r].d,.35)}"/></linearGradient><radialGradient id="lu"><stop stop-color="#ffd36a"/><stop offset=".35" stop-color="#ffb03a" stop-opacity=".55"/><stop offset="1" stop-color="#ff8a1f" stop-opacity="0"/></radialGradient></defs>`;
     o+='<rect x="-900" y="-500" width="2200" height="860" fill="url(#ci)"/>';
     if(nuit)for(let i=0;i<120;i++)o+=C((-500+al()*1400).toFixed(0),(-260+al()*500).toFixed(0),(.7+al()*1.3).toFixed(1),'#fff',`opacity="${(.4+al()*.6).toFixed(2)}"`);
     const astre=nuit?C(258,106,40,'#fff6c9','opacity=".14"')+C(258,106,24,'#fff6c9')+C(250,100,4.5,'#eadf9f')+C(264,113,3,'#eadf9f')+C(266,98,2,'#eadf9f'):C(258,106,42,sm.sol[1],'opacity=".5"')+C(258,106,27,sm.sol[0]);
     let c='';const pose=(n,x,y,s)=>G(x,y,s,sp(n)),n1=sm.nu[0],n2=sm.nu[1];
-    if(!nuit)for(const[x,y,s]of som?[]:[[352,132,.9],[60,140,.8],[-120,130,1.5],[560,110,1.4]])c+=`<g opacity=".9">${G(x,y,s,S.nuage(r>1&&m===3?n1:'#fff',r>1&&m===3?n2:mix(ciel[1],ciel[0],.3)))}</g>`;
+    if(!nuit&&!b.vide)for(const[x,y,s]of som?[]:[[352,132,.9],[60,140,.8],[-120,130,1.5],[560,110,1.4]])c+=`<g opacity=".9">${G(x,y,s,S.nuage(r>1&&m===3?n1:'#fff',r>1&&m===3?n2:mix(ciel[1],ciel[0],.3)))}</g>`;
     if(b.oiseau&&!som&&!nuit)c+=G(296,160,.8,S.aigle());
     if(som){ /* au-dessus des nuages */
       for(const[x,y,s]of[[-420,300,2.4],[-250,296,3],[-60,302,2],[92,300,2.6],[372,302,2.2],[520,298,3],[700,302,2.5]])c+=G(x,y,s,sm.pic());

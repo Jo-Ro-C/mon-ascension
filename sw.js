@@ -1,8 +1,8 @@
 /* Rend le jeu utilisable sans internet.
    En ligne : la dernière version publiée est toujours chargée. Hors ligne : la dernière copie connue.
    VERSION est mis à jour par outils/version.mjs. */
-const VERSION = 'ascension-4.6';
-const FICHIERS = ['./', 'style.css', 'route.js', 'montagnes.js', 'meteo.js', 'grimpeur.js', 'vol.js', 'camp.js', 'boutique.js', 'ambiance.js', 'app.js', 'vendor/nuage.js', 'confidentialite.html', 'manifest.webmanifest', 'fonts/lilita-one.woff2', 'fonts/figtree.woff2', 'icons/icone.svg', 'icons/icone-192.png'];
+const VERSION = 'ascension-4.7';
+const FICHIERS = ['./', 'style.css', 'route.js', 'montagnes.js', 'ciel.js', 'meteo.js', 'grimpeur.js', 'vol.js', 'camp.js', 'boutique.js', 'ambiance.js', 'app.js', 'vendor/nuage.js', 'confidentialite.html', 'manifest.webmanifest', 'fonts/lilita-one.woff2', 'fonts/figtree.woff2', 'icons/icone.svg', 'icons/icone-192.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FICHIERS.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));

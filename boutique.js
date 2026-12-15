@@ -3,15 +3,15 @@
    Un article : [k, v, nom, prix, texte]. k et v sont la case de la tenue (cfg.look) et sa valeur dans Grimpeur.LISTES ; l'id est k suivi de v : ne jamais changer ceux qui existent.
    Le prix 0 est réservé à ce que tout le monde a déjà.
    À la place du prix, {med, quoi, des} : l'article ne s'achète pas, il est donné avec la médaille med (« id:niveau ») ; il reste secret avant le jour des. */
-window.vBoutique='4.6';
+window.vBoutique='4.7';
 const Boutique=(()=>{
-  const GAINS={jour:10,camp:50,medaille:25,sommet:300,envie:5};
+  const GAINS={jour:10,camp:50,medaille:25,sommet:300,envie:5,toit:1000};
   const RAYONS=[
    ['Compagnons',"Il te suit sur toute la route.",[
     ['c',1,'Chien',400,'Fidèle, même les jours de pluie.'],['c',2,'Chat',400,'Il suit, mais c\'est lui qui décide.'],['c',4,'Chouette',600,'Elle vole à côté de toi.'],['c',3,'Renard',700,'Il connaît tous les raccourcis.'],['c',5,'Pingouin',900,'Il attend les neiges avec impatience.'],
     ['c',6,'Bébé dragon',{med:'r480:1',quoi:'Atteins le sommet du volcan',des:360},'Né dans le volcan.']]],
    ['Traces',"Le trait que tu laisses sur le chemin.",[['t',1,'Étoiles',150,'Une nuit étoilée derrière toi.'],['t',2,'Fleurs',200,'Le chemin fleurit à ton passage.'],['t',3,'Flocons',250,'Un sillage de glace.'],['t',4,'Arc-en-ciel',300,'Six couleurs, rien que ça.']]],
-   ['Voiles',"Pour t'envoler vers la montagne suivante, une fois au sommet.",[['w',1,'Arc-en-ciel',200,'On te verra de loin.'],['w',2,'Étoilée',300,'Pour voler dans la nuit.'],['w',3,'En flammes',400,'Attention, ça chauffe.'],['w',4,'Montgolfière',500,'Le grand voyage, dans une nacelle.']]],
+   ['Voiles',"Pour t'envoler vers la montagne suivante, une fois au sommet.",[['w',1,'Arc-en-ciel',200,'On te verra de loin.'],['w',2,'Étoilée',300,'Pour voler dans la nuit.'],['w',3,'En flammes',400,'Attention, ça chauffe.'],['w',4,'Montgolfière',500,'Le grand voyage, dans une nacelle.'],['w',5,'Voile dorée',{med:'r480:1',quoi:'Gravis les 4 montagnes',des:360},'Pour ceux qui ont touché le toit du monde.']]],
    ['Campement',"Ton abri t'attend à chaque camp de la route, tous les 10 jours.",[['e',0,'Tente',0,'Celle du départ. Elle en a vu d\'autres.'],['e',1,'Bivouac',150,'Une bâche, un duvet et les étoiles.'],['e',2,'Tente dôme',200,'Montée en deux minutes.'],['e',3,'Tipi',250,'Il se plie et te suit partout.'],['e',4,'Caravane',400,'Avec son petit auvent rayé.'],['e',5,'Van',500,'Et une tente sur le toit.'],
     ['f',1,'Feu de camp',100,'Pour se réchauffer le soir.'],['d',1,'Drapeau',120,'Ici, c\'est chez toi.'],['l',1,'Guirlande',150,'Elle s\'allume à la nuit tombée.'],['n',1,'Hamac',180,'Le repos du grimpeur.']]],
    ['Habits',"Par-dessus ta tenue. Ils gardent les couleurs que tu as choisies quand c'est possible.",[['o',1,'Poncho',120,'Tissé à la main.'],['o',4,'Salopette',140,'De la couleur de ton pantalon.'],['o',2,'Doudoune',160,'De la couleur de ta veste.'],['o',3,'Cape rouge',200,'Comme un super-héros.'],['o',5,'Astronaute',400,'Plus haut que tous les sommets.'],

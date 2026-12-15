@@ -8,6 +8,7 @@ const regles = {
   'style.css': [[`--version:"${N}"`, `--version:"${v}"`]],
   'route.js': [[`vRoute='${N}'`, `vRoute='${v}'`]],
   'montagnes.js': [[`vMontagnes='${N}'`, `vMontagnes='${v}'`]],
+  'ciel.js': [[`vCiel='${N}'`, `vCiel='${v}'`]],
   'meteo.js': [[`vMeteo='${N}'`, `vMeteo='${v}'`]],
   'grimpeur.js': [[`vGrimpeur='${N}'`, `vGrimpeur='${v}'`]],
   'vol.js': [[`vVol='${N}'`, `vVol='${v}'`]],
