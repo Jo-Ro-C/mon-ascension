@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr" data-version="3.1">
+<html lang="fr" data-version="3.2">
 <head>
 <meta charset="utf-8">
 <title>Mon ascension</title>
@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icone.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icone-180.png">
-<link rel="stylesheet" href="style.css?v=3.1">
+<link rel="stylesheet" href="style.css?v=3.2">
 </head>
 <body>
 <script>try{if(!localStorage.getItem('ascension.v1'))document.body.className='config'}catch{}</script>
@@ -74,7 +74,7 @@
   <div id="adds" hidden><h3>Ce que j'arrête</h3><ul id="addL"></ul><p id="addV" class="mute">Rien pour l'instant. Ajoute une addiction : elle se valide toute seule chaque jour où tu ne craques pas.</p></div>
   <p id="ail" class="mute" hidden style="padding:12px 0 0"></p>
   <p id="none" class="mute" hidden style="padding:12px 0">Aucun objectif prévu ce jour-là. Ajoutes-en un pour gagner de l'XP.</p>
-  <div class="acts"><button class="go" id="add">Ajouter un objectif</button><button class="alt" id="joker"></button><button class="alt rst">Réinitialiser mes objectifs</button></div>
+  <div class="acts"><button class="go" id="add">Ajouter un objectif</button><button class="alt" id="joker"></button></div>
 </section>
 
 <section id="v-journal" hidden>
@@ -96,11 +96,13 @@
 <section id="v-regles" hidden>
   <h2>Les règles du jeu</h2>
   <p class="mute" style="margin-top:6px">Un changement vaut à partir d'aujourd'hui, les jours passés ne bougent pas.</p>
-  <div class="acts" style="margin-bottom:4px"><button class="alt rst">Réinitialiser mes objectifs</button></div>
   <div class="set"><div><p>Minimum par jour</p><p class="mute">En dessous, tu redescends au dernier camp à minuit.</p></div><b class="fixe num" id="rMin"></b></div>
   <div class="set"><div><p>Jokers par mois</p><p class="mute">Malade ou en déplacement : un joker t'évite de redescendre.</p></div><b class="fixe num" id="rJok"></b></div>
   <p class="mute" style="padding:10px 0 4px">Le minimum et les jokers sont choisis au départ, puis bloqués. Pour les changer, il faut repartir du niveau 0.</p>
   <div class="set" style="display:block"><p>Jours de repos</p><p class="mute">Tu ne redescends pas ces jours-là, mais tu peux quand même avancer.</p><div class="wk repos"></div></div>
+  <h3 style="margin-top:28px">Changer ma partie</h3>
+  <div class="set"><div><p>Refaire mes objectifs</p><p class="mute">Tu gardes ton XP, ta route et tes succès.</p></div><button class="alt" id="refaire">Refaire</button></div>
+  <div class="set"><div><p>Tout recommencer à zéro</p><p class="mute">Tout est effacé et tu reviens à la première configuration.</p></div><button class="go" id="raz">Tout effacer</button></div>
   <h3 style="margin-top:28px">Comment ça marche</h3>
   <ul id="how"><li>Chaque journée où tu atteins ton minimum te fait monter d'une étape sur la route.</li><li>Une journée ratée te ramène au dernier camp. Il y en a un tous les 10 jours.</li><li>Tu pars de la prairie et le sommet est au jour 120. Le décor change tous les 30 jours : la prairie, la forêt, les rochers, puis les neiges. Et le sommet n'est pas la fin.</li><li>Chaque objectif fait rapporte de l'XP, et l'XP ne se perd jamais. Le niveau 1 demande 100 XP, puis chaque niveau en demande 25 de plus.</li><li>S'il y a moins d'objectifs prévus que ton minimum, c'est le nombre prévu qui compte.</li><li>Le premier jour, tu ne risques rien.</li><li>Une addiction se valide toute seule chaque jour où tu ne craques pas. Elle a son propre compteur, rapporte 20 XP par jour et un bonus à chaque palier. Si tu craques, seul ce compteur repart à 0. Elle ne compte pas dans ton minimum.</li></ul>
   <div id="save"><h3>Ta sauvegarde</h3>
@@ -109,7 +111,7 @@
     <p class="mute" style="margin-top:20px">Tu peux aussi garder une copie de ta partie dans un fichier.</p>
     <div class="acts"><button class="alt" id="exp">Télécharger une copie</button><button class="alt imp" id="imp2">Restaurer un fichier</button></div>
   </div>
-  <p id="ver" class="mute"><a href="confidentialite.html">Confidentialité</a> · Version 3.1</p>
+  <p id="ver" class="mute"><a href="confidentialite.html">Confidentialité</a> · Version 3.2</p>
 </section>
 
 <nav id="nav" hidden><button data-v="jour">Aujourd'hui</button><button data-v="journal">Journal</button><button data-v="succes">Succès<i id="sN" role="img" hidden></i></button><button data-v="regles">Règles</button></nav>
@@ -129,7 +131,7 @@
   <p id="fE" role="alert" style="color:var(--hot);font-weight:700" hidden></p>
   <div class="row"><button type="button" class="alt" id="fDel">Supprimer</button><button type="button" class="alt" id="fX0">Annuler</button><button class="go" id="fOk">Enregistrer</button></div>
 </form></dialog>
-<dialog id="ask" aria-labelledby="aT"><h2 id="aT">Réinitialiser mes objectifs</h2><p style="margin:12px 0 18px">Tu vas rechoisir ta liste d'objectifs. Rien ne change tant que tu n'as pas validé ton nouveau choix.</p><div style="display:grid;gap:10px"><button class="go big" id="aK">Garder ma progression<small>Seule la liste d'objectifs change</small></button><button class="alt big" id="aY">Repartir du niveau 0<small>Route, XP, succès et journal remis à zéro</small></button><button class="alt" id="aN" style="background:none">Annuler</button></div></dialog>
+<dialog id="ask" aria-labelledby="aT"><h2 id="aT">Tout effacer ?</h2><p style="margin:12px 0 0">Ton niveau, ton XP, ta route, tes succès, ton journal, tes objectifs et tes compteurs seront effacés pour de bon. Tu repars de la première configuration.</p><p id="aC" style="margin:10px 0 0"><b>Ta partie en ligne et celle de tes autres appareils seront effacées aussi.</b></p><div style="display:grid;gap:10px;margin-top:18px"><button class="alt" id="aN">Annuler</button><button class="alt" id="aE">Télécharger une copie avant</button><button class="go" id="aY">Tout effacer et recommencer</button></div></dialog>
 <dialog id="dCr" aria-labelledby="crT"><h2 id="crT">Tu as craqué ?</h2><p id="crP" style="margin:12px 0 18px"></p><div class="row"><button class="alt" id="crN">Non, je tiens</button><button class="go" id="crO">Remettre à 0</button></div></dialog>
 <dialog id="dCo" aria-labelledby="coT"><h2 id="coT">Garde ta partie en ligne</h2><p style="margin:12px 0">Ta partie sera enregistrée sur ton compte et te suivra sur tous tes appareils, même si tu changes de téléphone. Si tu en as déjà une, tu la retrouves.</p><p class="mute">Le jeu reçoit ton nom, ton adresse e-mail et ta photo de profil Google, rien d'autre. Tu pourras supprimer ton compte à tout moment. <a href="confidentialite.html" target="_blank" rel="noopener">En savoir plus</a></p><p id="coE" class="pb" role="alert" hidden></p><div class="pile"><button type="button" class="goo " id="coGo"><svg class="g" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Continuer avec Google</span></button><button class="alt nu" id="coNo">Plus tard</button></div></dialog>
 <dialog id="dCf" aria-labelledby="cfT"><h2 id="cfT"></h2><p id="cfP" style="margin:12px 0 0"></p><div class="pile"><button class="go big" id="cfLa"></button><button class="alt big" id="cfIci"></button><button class="alt nu" id="cfNo">Annuler et me déconnecter</button></div></dialog>
@@ -139,11 +141,11 @@
 
 <input type="file" id="file" accept=".json,application/json" hidden>
 <noscript>Ce jeu a besoin de JavaScript pour fonctionner.</noscript>
-<script src="route.js?v=3.1"></script>
-<script src="montagnes.js?v=3.1"></script>
-<script src="meteo.js?v=3.1"></script>
-<script src="vol.js?v=3.1"></script>
-<script src="app.js?v=3.1"></script>
+<script src="route.js?v=3.2"></script>
+<script src="montagnes.js?v=3.2"></script>
+<script src="meteo.js?v=3.2"></script>
+<script src="vol.js?v=3.2"></script>
+<script src="app.js?v=3.2"></script>
 <script>
 /* Pendant une mise en ligne, le navigateur peut recevoir un mélange d'anciens et de nouveaux fichiers : on recharge jusqu'à ce qu'ils aillent ensemble. */
 (()=>{

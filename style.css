@@ -1,6 +1,6 @@
 @font-face{font-family:"Lilita One";src:url(fonts/lilita-one.woff2) format("woff2");font-display:swap}
 @font-face{font-family:Figtree;src:url(fonts/figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
-:root{--version:"3.1";color-scheme:light dark;--bg:light-dark(#ffffff,#1c0d22);--soft:light-dark(#fff1e6,#2c1735);--line:light-dark(#ecd9d4,#4a2d54);--ink:light-dark(#2a1230,#fdf0ee);--mute:light-dark(#6d5170,#c9aecb);--hot:light-dark(#cf3519,#ff8466);--btn:#cf3519;--sun:#ffc52e;--dark:#2a1230;--disp:"Lilita One","Arial Rounded MT Bold",Impact,sans-serif}
+:root{--version:"3.2";color-scheme:light dark;--bg:light-dark(#ffffff,#1c0d22);--soft:light-dark(#fff1e6,#2c1735);--line:light-dark(#ecd9d4,#4a2d54);--ink:light-dark(#2a1230,#fdf0ee);--mute:light-dark(#6d5170,#c9aecb);--hot:light-dark(#cf3519,#ff8466);--btn:#cf3519;--sun:#ffc52e;--dark:#2a1230;--disp:"Lilita One","Arial Rounded MT Bold",Impact,sans-serif}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
@@ -128,3 +128,4 @@ nav button{position:relative;padding:0 4px;font-size:15px}#sN{position:absolute;
 .fixe{flex:none;min-width:56px;padding:10px 14px;border-radius:14px;background:var(--soft);text-align:center;font:400 22px/1 var(--disp)}
 @media(max-width:460px){.tabs{gap:2px}.tabs button{padding:5px 3px;font-size:13.5px}#tabs button{font-size:13px}.tabs small{font-size:13px}}
 #start #preX li b{display:inline}#preX{gap:10px}#fB{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:460px){#fB{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.set>.alt,.set>.go{flex:none;min-height:48px;padding:0 18px}
