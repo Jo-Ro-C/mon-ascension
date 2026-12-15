@@ -1,0 +1,242 @@
+'use strict';
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const CAT={corps:['Corps','#cf3519','<path d="M3 9v6M6.5 6.5v11M17.5 6.5v11M21 9v6M6.5 12h11"/>'],projet:['Projet','#2462c7','<path d="M4 20h16M6 16V9M11 16V4M16 16v-9"/>'],esprit:['Esprit','#7a3fb8','<path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1c3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14"/>'],vie:['Vie','#15795a','<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>']};
+const XP=[[10,'Facile'],[20,'Moyen'],[40,'Difficile'],[80,'Épique']],WK=['L','M','M','J','V','S','D'],WN=['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'],ALL=[0,1,2,3,4,5,6];
+const PRE=[['Faire ma séance de sport','corps',40],['Faire 50 pompes','corps',20,50,'pompes',10],['Travailler 1 h sur mon projet','projet',40],['Lire 10 pages','esprit',20,10,'pages',5],['Méditer 10 minutes','esprit',10],['Apprendre quelque chose 30 min','esprit',20],['Marcher 8 000 pas','corps',20],['Ranger 10 minutes','vie',10],['Pas de téléphone après 22 h','vie',20],['Me coucher avant 23 h','vie',20]];
+const ZONE=[['Vallée'],['Forêt','#58c1e8','#e2f6e0','#fffbe0','#93d0cb','#4f9f97','#2f7a6c','#1f5b55','#ffffff','#12423f','#0b2f30','#0b2f30'],['Alpage','#ffc233','#fff3c4','#fffdf0','#efc069','#cf9238','#95602a','#6f4420','#fffaf0','#3f2812','#2a190a','#2a1230'],['Glacier','#9fd0f5','#f4fbff','#ffffff','#b9d5ea','#86adcf','#5d86b5','#406592','#ffffff','#27466e','#17304f','#12263f'],['Crête','#f0607a','#ffb873','#ffe9b0','#cb4d72','#8b3162','#551f50','#3b143a','#ffd9cf','#240d28','#170619','#240d28'],['Sommet','#14203f','#5c6fae','#f4f1d8','#4a5a94','#34437c','#233161','#18234a','#dfe6ff','#0c1430','#060b1d','#f4f1d8']];
+const ZV=['s1','s2','su','far','mid','mt','sh','sn','gr','pi','hi'];
+const p2=n=>String(n).padStart(2,'0'),iso=d=>`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`,dt=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c,12)},add=(s,n)=>{const d=dt(s);d.setDate(d.getDate()+n);return iso(d)},wd=s=>(dt(s).getDay()+6)%7,fmt=(s,o)=>dt(s).toLocaleDateString('fr-FR',o);
+const tot=n=>100*n+25*n*(n-1)/2,lev=x=>{let n=0;while(tot(n+1)<=x)n++;return n},nf=n=>n.toLocaleString('fr-FR'),pl=(n,w)=>`${n} ${w}${n>1?'s':''}`;
+const pick=(l,d)=>{let r=l[0];for(const e of l)if(e.from<=d)r=e;return r};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+let today=iso(new Date()),view='jour',cur=today,month=today.slice(0,7),cfg=null,quests=[],days={},live=false,R=null,draft={min:2},picking='';
+
+/* ---- moteur ---- */
+const active=(q,d)=>q.from<=d&&(!q.end||d<q.end),sch=(q,d)=>pick(q.sched,d);
+const planned=(q,d)=>active(q,d)&&d>=(q.plan||q.from)&&!sch(q,d).once&&sch(q,d).days.includes(wd(d));
+function compute(){
+  let xp=0,top=0,run=0,rec=0,lost=0,valid=0;const log={};
+  for(let d=cfg.start,n=0;d<=today&&n<9000;d=add(d,1),n++){
+    const D=days[d]||{},dn=Object.values(D.done||{}),r=pick(cfg.rules,d),gain=dn.reduce((a,e)=>a+e.xp,0);
+    const need=Math.min(r.min,quests.filter(q=>planned(q,d)).length),miss=Math.max(0,need-dn.length),rest=r.rest.includes(wd(d)),free=rest||!!D.off||d===cfg.start;
+    xp+=gain;top=Math.max(top,lev(xp));let pen=0;
+    if(d<today&&miss&&!free){pen=Math.min(miss*r.pen,xp-tot(Math.floor(top/5)*5));xp-=pen;lost+=pen;run=0}
+    else if(!miss&&dn.length){run++;valid++;rec=Math.max(rec,run)}
+    log[d]={gain,pen,need,n:dn.length,miss,rest,off:!!D.off,free,r,risk:Math.min(miss*r.pen,xp-tot(Math.floor(top/5)*5)),st:miss?(d===today||free?'free':'miss'):dn.length?'ok':'free'};
+  }
+  const l=lev(xp);return{xp,l,base:tot(l),size:100+25*l,run,rec,lost,valid,log,f:(xp-tot(l))/(100+25*l)};
+}
+
+/* ---- sauvegarde : tout reste sur l'appareil, dans localStorage ---- */
+const KEY='ascension.v1';
+const note=t=>{$('note').hidden=!t;$('note').textContent=t||''};
+const ok=()=>true;
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify({v:1,cfg,quests,days}));note('')}
+  catch{note("Ton navigateur refuse d'enregistrer la partie. Quitte la navigation privée ou libère de la place.")}
+}
+const isDay=d=>/^\d{4}-\d\d-\d\d$/.test(d)&&iso(dt(d))===d,int=(v,lo,hi,def)=>{v=Math.round(Number(v));return v>=lo&&v<=hi?v:def},txt=(v,n)=>String(v??'').slice(0,n),cat=c=>Object.hasOwn(CAT,c)?c:'vie';
+function clean(o){ /* relit une sauvegarde en ne gardant que ce qui est valide ; renvoie null si elle est inutilisable */
+  if(!o||typeof o!=='object'||!o.cfg||!isDay(o.cfg.start)||!Array.isArray(o.cfg.rules)||!Array.isArray(o.quests))return null;
+  const wk=a=>[...new Set((Array.isArray(a)?a:[]).filter(x=>Number.isInteger(x)&&x>=0&&x<7))].sort(),by=(a,b)=>a.from<b.from?-1:1;
+  const rules=o.cfg.rules.filter(x=>x&&isDay(x.from)).map(x=>({from:x.from,min:int(x.min,1,15,2),pen:int(x.pen,0,100,20),rest:wk(x.rest),jok:int(x.jok,0,10,2)})).sort(by);if(!rules.length)return null;
+  const quests=o.quests.filter(q=>q&&q.id&&isDay(q.from)&&Array.isArray(q.sched)&&q.name).map(q=>{
+    const sched=q.sched.filter(x=>x&&isDay(x.from)).map(x=>({from:x.from,days:wk(x.days),...(x.once?{once:true}:{})})).sort(by),goal=int(q.goal,1,100000,0);
+    return{id:txt(q.id,40),name:txt(q.name,80),cat:cat(q.cat),xp:int(q.xp,1,1000,20),...(goal?{goal,unit:txt(q.unit,20),step:int(q.step,1,100000,1)}:{}),from:q.from,plan:isDay(q.plan)?q.plan:q.from,...(isDay(q.end)?{end:q.end}:{}),sched:sched.length?sched:[{from:q.from,days:ALL}],ts:Number(q.ts)||0}});
+  const days={};for(const[d,D]of Object.entries(o.days||{})){if(!isDay(d)||!D)continue;const done={},count={};
+    for(const[i,e]of Object.entries(D.done||{}))if(e)done[i]={xp:int(e.xp,0,1000,0),n:txt(e.n,80),c:cat(e.c)};
+    for(const[i,n]of Object.entries(D.count||{}))if(Number(n)>0)count[i]=int(n,1,1e6,1);
+    days[d]={done,count,...(D.off?{off:true}:{})}}
+  return{cfg:{start:o.cfg.start>today?today:o.cfg.start,rules},quests,days};
+}
+const use=o=>{cfg=o.cfg;quests=o.quests;days=o.days};
+function boot(){
+  live=true;let raw=null;try{raw=localStorage.getItem(KEY)}catch{note("Ton navigateur bloque l'enregistrement : ta partie ne sera pas gardée.")}
+  if(raw){let o=null;try{o=clean(JSON.parse(raw))}catch{}if(o)use(o);else{try{localStorage.setItem(KEY+'.illisible',raw)}catch{}note('Ta partie enregistrée est illisible. Restaure une sauvegarde depuis « Règles » ou recommence.')}}
+  navigator.storage?.persist?.().catch(()=>{});draw();
+}
+addEventListener('storage',e=>{if(e.key===KEY&&e.newValue&&!picking){try{const o=clean(JSON.parse(e.newValue));if(o){use(o);draw()}}catch{}}});
+
+/* ---- scène ---- */
+const trail=$('trail'),went=$('went'),L=trail.getTotalLength(),calm=matchMedia('(prefers-reduced-motion:reduce)');went.setAttribute('d',trail.getAttribute('d'));
+let pos=0,raf=0,painted=null,busy=false,T=null;
+function place(f){pos=f;const a=trail.getPointAtLength(f*L),b=trail.getPointAtLength(Math.min(L,f*L+3)),s=1.12-.42*f;went.style.strokeDasharray=`${f*L} ${L+9}`;went.style.opacity=f>.005?1:0;$('hiker').setAttribute('transform',`translate(${a.x} ${a.y}) scale(${b.x<a.x-.2?-s:s} ${s})`)}
+function glide(to,then){cancelAnimationFrame(raf);if(calm.matches){place(to);then&&then();return}const from=pos,t0=performance.now(),ms=500+900*Math.abs(to-from);const go=t=>{const k=Math.min(1,Math.max(0,(t-t0)/ms)),e=k<.5?2*k*k:1-(-2*k+2)**2/2;place(from+(to-from)*e);if(k<1)raf=requestAnimationFrame(go);else then&&then()};raf=requestAnimationFrame(go)}
+function paint(l){painted=l;const z=ZONE[Math.min(5,Math.floor(l/5))];ZV.forEach((v,i)=>z[i+1]?$('hero').style.setProperty('--'+v,z[i+1]):$('hero').style.removeProperty('--'+v));$('lvlN').textContent=l;$('zone').textContent=z[0];$('flag').textContent=l+1}
+function party(){$('lvl').classList.remove('pop');void $('lvl').offsetWidth;$('lvl').classList.add('pop');if(calm.matches)return;for(let i=0;i<26;i++){const c=document.createElement('i');c.className='conf';c.style.cssText=`left:${Math.random()*100}%;background:${['#ffc52e','#cf3519','#ffffff','#2a1230'][i%4]};animation-delay:${Math.random()*.5}s`;$('hero').append(c);setTimeout(()=>c.remove(),2400)}}
+function walk(){ /* suit toujours la dernière cible T, même si elle change en route */
+  busy=true;const up=T.l>painted;
+  if(T.l!==painted)glide(up?1:0,()=>{if(T.l!==painted){const g=T.l>painted;paint(T.l);place(g?0:1);if(g)party()}walk()});
+  else if(Math.abs(T.f-pos)>.001)glide(T.f,walk);else busy=false;
+}
+function scene(){
+  const l=cfg?R.l:0,f=cfg?R.f:0;
+  T={l,f};if(painted===null){paint(l);place(f)}else if(!busy)walk();
+  $('xpL').textContent=cfg?`${nf(R.xp-R.base)} / ${nf(R.size)} XP`:'0 / 100 XP';$('xpR').textContent=`Niveau ${l+1} dans ${nf(cfg?R.base+R.size-R.xp:100)} XP`;$('xpB').style.width=f*100+'%';
+}
+
+/* ---- affichage ---- */
+const icon=(c,done)=>`<span class="ic" style="--c:${CAT[c][1]}"><svg viewBox="0 0 24 24">${done?'<path d="M5 12.5l5 5L19.5 7" stroke-width="3.4"/>':CAT[c][2]}</svg></span>`;
+const rows=new Map();
+function draw(){
+  if(!live&&!cfg)return;
+  if(cfg)R=compute();scene();
+  const pk=!cfg||!!picking;$('start').hidden=!pk;$('nav').hidden=pk;for(const v of['jour','journal','regles'])$('v-'+v).hidden=pk||v!==view;
+  document.querySelectorAll('#nav button').forEach(b=>b.dataset.v===view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  steps();offer();if(pk)return;
+  if(view==='jour')drawDay();if(view==='journal')drawLog();if(view==='regles')drawRest();
+}
+function drawDay(){
+  if(cur>today)cur=today;if(cur<cfg.start)cur=cfg.start;
+  const D=days[cur]||{},done=D.done||{},g=R.log[cur],isT=cur===today,y=R.log[add(today,-1)];
+  $('date').textContent=isT?fmt(cur,{weekday:'long',day:'numeric',month:'long'}):cur===add(today,-1)?'Hier':fmt(cur,{weekday:'short',day:'numeric',month:'long'});
+  $('prev').disabled=cur<=cfg.start;$('next').disabled=isT;
+  const pass=!g.miss&&(g.need>0||g.n>0);$('gate').className=pass?'ok':'';
+  $('pips').innerHTML=Array.from({length:Math.max(g.need,1)},(_,i)=>`<i class="${i<g.n?'on':''}"></i>`).join('');
+  let t,s;
+  if(pass){t='Journée validée';s=`${pl(g.n,'objectif')} ${g.n>1?'faits':'fait'}, +${g.gain} XP.${isT?' Tu ne perds rien ce soir.':''}`}
+  else if(!g.need){t='Rien à valider';s='Aucun objectif prévu, donc aucune perte.'}
+  else if(isT){t=`Encore ${pl(g.miss,'objectif')} avant minuit`;s=g.off?'Joker posé : aucune perte ce soir.':g.rest?"Jour de repos : aucune perte si tu t'arrêtes là.":g.free?"Premier jour : aucune perte ce soir, prends tes marques.":g.risk?`Sinon tu perds ${g.risk} XP.`:'Tu es déjà au plus bas possible : rien à perdre ce soir.'}
+  else{t=`${g.n} sur ${g.need} ${g.need>1?'objectifs':'objectif'}`;s=g.off?'Joker posé : aucune perte.':g.rest?'Jour de repos : aucune perte.':g.free?'Premier jour : aucune perte.':`${g.pen} XP perdus. Coche ce que tu as oublié de valider.`}
+  if(isT&&y&&y.pen)s+=` Hier : ${y.n} sur ${y.need}, ${y.pen} XP perdus.`;
+  $('gT').textContent=t;$('gS').textContent=s;
+  const doneOn={};for(const d in days)for(const q in days[d].done||{})doneOn[q]=d;
+  const list=quests.filter(q=>done[q.id]||(active(q,cur)&&(sch(q,cur).once?(!doneOn[q.id]||doneOn[q.id]<cfg.start):sch(q,cur).days.includes(wd(cur)))));
+  $('none').hidden=!!list.length;const keep=new Set(list.map(q=>q.id));
+  for(const[id,r]of rows)if(!keep.has(id)){r.remove();rows.delete(id)}
+  list.forEach((q,i)=>{
+    let r=rows.get(q.id);
+    if(!r){r=document.createElement('li');r.dataset.id=q.id;r.innerHTML=`<button class="ck"><span class="w"></span><span style="flex:1"><b></b><span class="sub mute"></span><span class="m" style="display:block"><i></i></span></span></button><button class="plus"></button><button class="more"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></button>`;rows.set(q.id,r)}
+    const dn=done[q.id],c=(D.count||{})[q.id]||0,k=r.querySelector.bind(r);
+    const sig=q.cat+!!dn;if(r.dataset.s!==sig){r.dataset.s=sig;k('.w').innerHTML=icon(q.cat,dn)}
+    r.className=dn?'done':'';k('.ck').id='ck-'+q.id;k('.ck').setAttribute('aria-pressed',!!dn);k('b').textContent=q.name;
+    k('.sub').innerHTML=`<span class="xpv">+${Number(dn?dn.xp:q.xp)} XP</span>${q.goal?` · ${dn?q.goal:c} / ${Number(q.goal)} ${esc(q.unit||'')}`:sch(q,cur).once?' · une seule fois':''}`;
+    k('.m').hidden=!q.goal||!!dn;k('.m i').style.width=q.goal?Math.min(100,c/q.goal*100)+'%':0;
+    k('.plus').hidden=!q.goal||!!dn;k('.plus').textContent='+'+(q.step||1);k('.plus').setAttribute('aria-label',`Ajouter ${q.step||1} à ${q.name}`);k('.more').setAttribute('aria-label','Modifier '+q.name);
+    if($('list').children[i]!==r)$('list').insertBefore(r,$('list').children[i]||null);
+  });
+  const used=Object.keys(days).filter(d=>d>=cfg.start&&d.slice(0,7)===cur.slice(0,7)&&days[d].off).length,left=Math.max(0,g.r.jok-used);
+  $('joker').hidden=!g.off&&(pass||g.free||!g.need);$('joker').disabled=!g.off&&!left;$('joker').textContent=g.off?'Retirer le joker':left?`Poser un joker (reste ${left})`:'Plus de joker ce mois-ci';
+}
+function drawLog(){
+  $('stats').innerHTML=[[R.run,R.run>1?"jours d'affilée":"jour d'affilée"],[R.rec,'record de série'],[R.valid,R.valid>1?'jours validés':'jour validé'],[R.lost,'XP perdus en tout']].map(([n,t])=>`<div><b class="num">${nf(n)}</b><span class="mute">${t}</span></div>`).join('');
+  if(month<cfg.start.slice(0,7))month=cfg.start.slice(0,7);
+  $('mT').textContent=fmt(month+'-01',{month:'long',year:'numeric'});$('mP').disabled=month<=cfg.start.slice(0,7);$('mN').disabled=month>=today.slice(0,7);
+  let h=WK.map((w,i)=>`<span aria-label="${WN[i]}">${w}</span>`).join('');const a=month+'-01';for(let i=0;i<wd(a);i++)h+='<i></i>';
+  const sum={};
+  for(let d=a;d.slice(0,7)===month;d=add(d,1)){const g=R.log[d],v=g?g.gain-g.pen:0,txt=!g?'':g.off?'joker':g.pen||g.gain?(v>0?'+':v<0?'−':'')+Math.abs(v):g.rest?'repos':'0';
+    h+=`<button ${g?'':'disabled'} data-d="${d}" class="num ${g?g.st:''} ${d===today?'now':''}" aria-label="${fmt(d,{day:'numeric',month:'long'})}${g?`, ${g.n} sur ${g.need}, ${v} XP`:''}">${+d.slice(8)}<small>${txt||'&nbsp;'}</small></button>`;
+    if(g)for(const e of Object.values((days[d]||{}).done||{}))sum[e.c]=(sum[e.c]||0)+e.xp}
+  $('cal').innerHTML=h;const mx=Math.max(1,...Object.values(sum));
+  $('cats').innerHTML=Object.keys(CAT).map(c=>`<div style="--c:${CAT[c][1]}"><span>${CAT[c][0]}</span><i style="width:${(sum[c]||0)/mx*100}%"></i><span class="num">${nf(sum[c]||0)} XP</span></div>`).join('');
+}
+const LIM={min:[1,15,1],pen:[0,100,5],jok:[0,10,1]},rule=()=>cfg&&!picking?pick(cfg.rules,today):draft;
+function steps(){document.querySelectorAll('.step').forEach(e=>{const k=e.dataset.k;if(!e.firstChild){const n={min:'minimum par jour',pen:'XP perdus',jok:'jokers'}[k];e.innerHTML=`<button type="button" data-n="-1" aria-label="Diminuer : ${n}">−</button><output class="num"></output><button type="button" data-n="1" aria-label="Augmenter : ${n}">+</button>`}e.querySelector('output').textContent=rule()[k]??''})}
+function drawRest(){const r=rule().rest;if(!$('rest').firstChild)$('rest').innerHTML=WK.map((w,i)=>`<button type="button" data-i="${i}" aria-label="${WN[i]}">${w}</button>`).join('');[...$('rest').children].forEach((b,i)=>b.setAttribute('aria-pressed',r.includes(i)))}
+function setRule(o){if(!cfg||picking){Object.assign(draft,o);return steps()}if(!ok())return;const l=cfg.rules.slice(),n={...rule(),...o,from:today};if(l.at(-1).from===today)l.pop();l.push(n);cfg={...cfg,rules:l};save();draw()}
+
+let tt=0;
+function toast(t,undo){const e=$('toast'),b=e.lastElementChild;e.firstElementChild.textContent=t;b.hidden=!undo;b.onclick=()=>{e.classList.remove('on');undo()};e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),undo?5000:2600)}
+function setDay(d,v){const clean=v&&(v.off||Object.keys(v.done||{}).length||Object.keys(v.count||{}).length)?v:null;if(clean)days[d]=clean;else delete days[d];save();draw()}
+function mark(q,n){ /* n : nouvelle quantité, ou undefined pour cocher / décocher */
+  if(!ok())return;const d=cur,old=days[d],D={...old,done:{...old?.done},count:{...old?.count}},was=!!D.done[q.id],l=R.l;
+  if(n===undefined&&was){delete D.done[q.id];delete D.count[q.id]}
+  else{if(n!==undefined)D.count[q.id]=n;if(n===undefined||n>=q.goal){D.done[q.id]={xp:q.xp,n:q.name,c:q.cat};if(q.goal)D.count[q.id]=Math.max(q.goal,n||0)}}
+  setDay(d,D);const now=!!D.done[q.id],back=()=>setDay(d,old);
+  if(now&&!was)toast(R.l>l?`Niveau ${R.l} atteint !`:`+${q.xp} XP`,back);else if(was&&!now)toast(`Décoché, −${q.xp} XP`,back);
+}
+$('list').onclick=e=>{const b=e.target.closest('button'),q=b&&quests.find(x=>x.id===b.closest('li').dataset.id);if(!q)return;if(b.className==='ck')mark(q);else if(b.className==='plus')mark(q,((days[cur]?.count||{})[q.id]||0)+(q.step||1));else edit(q)};
+$('prev').onclick=()=>{cur=add(cur,-1);draw()};$('next').onclick=()=>{cur=add(cur,1);draw()};
+$('joker').onclick=()=>{if(!ok())return;const D={...days[cur]};if(D.off)delete D.off;else D.off=true;setDay(cur,D)};
+$('nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;if(view==='jour')cur=today;if(view==='journal')month=today.slice(0,7);draw();const m=document.querySelector('main');m.scrollTop=0;if(view!=='jour'&&innerWidth<900)scrollTo({top:$('hero').offsetHeight});else scrollTo({top:0})};
+$('mP').onclick=()=>{month=add(month+'-01',-1).slice(0,7);draw()};$('mN').onclick=()=>{month=add(month+'-28',5).slice(0,7);draw()};
+$('cal').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled){cur=b.dataset.d;view='jour';draw()}};
+document.addEventListener('click',e=>{const b=e.target.closest('.step button');if(!b)return;const k=b.parentNode.dataset.k,[lo,hi,s]=LIM[k];const v=Math.min(hi,Math.max(lo,rule()[k]+s*b.dataset.n));if(v!==rule()[k])setRule({[k]:v})});
+$('rest').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i,r=rule().rest;setRule({rest:r.includes(i)?r.filter(x=>x!==i):[...r,i].sort()})};
+
+/* ---- départ ---- */
+let pool=[],chosen=new Set();
+const same=(a,b)=>a.trim().toLowerCase()===b.trim().toLowerCase();
+function chooser(mode){ /* '' : première partie, 'keep' : garde l'XP, 'zero' : repart du niveau 0 */
+  picking=mode;
+  const mine=mode?quests.filter(q=>active(q,today)&&!(sch(q,today).once&&Object.keys(days).some(d=>d>=cfg.start&&days[d].done?.[q.id]))):[];
+  pool=mine.map(q=>({q,name:q.name,cat:q.cat,xp:q.xp})).concat(PRE.filter(p=>!mine.some(q=>same(q.name,p[0]))).map(p=>({p,name:p[0],cat:p[1],xp:p[2]})));
+  chosen=new Set(mode?mine.map((_,i)=>i):[0,1,2]);
+  if(mode){draft={min:pick(cfg.rules,today).min};$('sT').textContent='Rechoisis tes objectifs';$('sS').textContent=mine.length?'Tes objectifs actuels sont déjà cochés en haut de la liste. Décoche ceux que tu ne veux plus et ajoute ceux qui te tentent.':'Coche ceux qui te tentent, tu pourras les modifier et en ajouter ensuite.'}
+  $('begin').textContent=mode==='keep'?'Valider mes objectifs':mode==='zero'?'Valider et repartir du niveau 0':"Commencer l'ascension";$('back').hidden=!mode;
+  $('pre').innerHTML=pool.map((p,i)=>`<li><button type="button" id="pre${i}" data-i="${i}" aria-pressed="${chosen.has(i)}">${icon(p.cat)}<span><b>${esc(p.name)}</b><span class="mute">+${Number(p.xp)} XP</span></span></button></li>`).join('');
+}
+chooser('');
+$('pre').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;chosen.has(i)?chosen.delete(i):chosen.add(i);b.setAttribute('aria-pressed',chosen.has(i))};
+$('begin').onclick=()=>{
+  if(!ok())return;const mode=picking,min=draft.min;let t=Date.now();
+  pool.forEach((p,i)=>{const on=chosen.has(i);
+    if(p.q&&!on){const live=quests.find(q=>q.id===p.q.id);if(!live)return;const n={...live,end:today};quests=quests.map(q=>q.id===n.id?n:q);save()}
+    if(p.p&&on){const[name,cat,xp,goal,unit,step]=p.p,n={id:uid()+i,name,cat,xp,...(goal?{goal,unit,step}:{}),from:today,plan:today,sched:[{from:today,days:ALL}],ts:t++};quests=[...quests,n];save()}});
+  picking='';
+  if(mode==='keep'){if(min!==rule().min)setRule({min})}
+  else{if(mode&&days[today]){delete days[today];save()}cfg={start:today,rules:[{...(mode?rule():{pen:20,rest:[],jok:2}),from:today,min}]};save()}
+  view='jour';cur=today;draw();up();if(mode)toast(mode==='keep'?'Objectifs mis à jour':'Nouvelle partie au niveau 0');
+};
+$('back').onclick=()=>{picking='';draw();up()};
+const up=()=>{document.querySelector('main').scrollTop=0;scrollTo({top:0})};
+
+/* ---- éditeur ---- */
+let E=null;
+const opts=(id,l,k)=>{$(id).innerHTML=l.map(([v,t,s])=>`<button type="button" data-v="${v}" aria-pressed="${String(E[k])===String(v)}">${t}${s?`<small>${s}</small>`:''}</button>`).join('')};
+function form(){
+  opts('fC',Object.entries(CAT).map(([k,c])=>[k,c[0]]),'cat');opts('fX',XP.map(([x,n])=>[x,n,`+${x} XP`]),'xp');opts('fW',[['all','Tous les jours'],['some','Certains jours'],['once','Une seule fois']],'when');opts('fT',[['tick','À cocher'],['count','Avec un compteur']],'type');
+  $('fD').hidden=E.when!=='some';$('fD').innerHTML=WK.map((w,i)=>`<button type="button" data-i="${i}" aria-label="${WN[i]}" aria-pressed="${E.days.includes(i)}">${w}</button>`).join('');$('fQ').hidden=E.type!=='count';
+}
+function edit(q){
+  if(!ok())return;const s=q&&sch(q,today);
+  E=q?{q,cat:q.cat,xp:q.xp,when:s.once?'once':s.days.length===7?'all':'some',days:[...s.days],type:q.goal?'count':'tick'}:{cat:'corps',xp:20,when:'all',days:[0,1,2,3,4],type:'tick'};
+  $('dT').textContent=q?"Modifier l'objectif":'Nouvel objectif';$('fN').value=q?.name||'';$('fG').value=q?.goal||50;$('fU').value=q?.unit||'';$('fS').value=q?.step||10;$('fE').hidden=true;$('fDel').hidden=!q;$('fDel').textContent='Supprimer';form();$('dlg').showModal();$('dlg').scrollTop=0;if(!q)$('fN').focus();
+}
+const refocus=(e,fn)=>{const b=e.target.closest('button');if(!b)return;const p=b.parentNode.id,i=[...b.parentNode.children].indexOf(b);fn(b);form();$(p).children[i]?.focus()};
+for(const[id,k]of[['fC','cat'],['fX','xp'],['fW','when'],['fT','type']])$(id).onclick=e=>refocus(e,b=>{E[k]=k==='xp'?+b.dataset.v:b.dataset.v});
+$('fD').onclick=e=>refocus(e,b=>{const i=+b.dataset.i;E.days=E.days.includes(i)?E.days.filter(x=>x!==i):[...E.days,i].sort()});
+$('fX0').onclick=()=>$('dlg').close();$('add').onclick=()=>edit();
+$('f').onsubmit=e=>{
+  e.preventDefault();const name=$('fN').value.trim(),goal=Math.floor(+$('fG').value),step=Math.floor(+$('fS').value),err=!name?'Donne un nom à ton objectif.':E.when==='some'&&!E.days.length?'Choisis au moins un jour.':E.type==='count'&&!(goal>=1&&step>=1)?'Indique une quantité et un pas supérieurs à 0.':'';
+  $('fE').hidden=!err;$('fE').textContent=err;if(err)return;if(!ok())return;
+  const old=E.q,s={from:today,days:E.when==='some'?E.days:ALL,...(E.when==='once'?{once:true}:{})},q={id:old?.id||uid(),name,cat:E.cat,xp:E.xp,...(E.type==='count'?{goal,unit:$('fU').value.trim(),step}:{}),from:old?.from||(cur<today?cur:today),plan:old?(old.plan||old.from):today,ts:old?.ts||Date.now()};
+  if(!old)s.from=q.from;const h=(old?.sched||[]).filter(x=>x.from!==s.from),last=h.at(-1);
+  q.sched=last&&!!last.once===!!s.once&&last.days.join()===s.days.join()?h:[...h,s];
+  quests=quests.filter(x=>x.id!==q.id).concat(q).sort((a,b)=>a.ts-b.ts);save();$('dlg').close();draw();if(!old)toast('Objectif ajouté');
+};
+$('fDel').onclick=()=>{const b=$('fDel');if(b.textContent==='Supprimer'){b.textContent='Confirmer la suppression';return}if(!ok())return;const q=E.q,n={...q,end:today},set=v=>{quests=quests.map(x=>x.id===q.id?v:x);save();draw()};set(n);$('dlg').close();toast('Objectif supprimé',()=>set(q))};
+document.querySelectorAll('.rst').forEach(b=>b.onclick=()=>{if(ok())$('ask').showModal()});$('aN').onclick=()=>$('ask').close();
+for(const[b,m]of[['aK','keep'],['aY','zero']])$(b).onclick=()=>{$('ask').close();if(!ok())return;chooser(m);draw();if(innerWidth<900)scrollTo({top:$('hero').offsetHeight});else up()};
+
+/* ---- sauvegarder et restaurer ---- */
+$('exp').onclick=async()=>{
+  const name=`mon-ascension-${today}.json`,blob=new Blob([JSON.stringify({app:'mon-ascension',v:1,cfg,quests,days},null,1)],{type:'application/json'}),file=new File([blob],name,{type:'application/json'});
+  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]});return}catch(x){if(x.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast('Sauvegarde téléchargée');
+};
+document.querySelectorAll('.imp').forEach(b=>b.onclick=()=>$('file').click());
+$('file').onchange=async()=>{
+  const f=$('file').files[0];$('file').value='';if(!f)return;let o=null;try{o=clean(JSON.parse(await f.text()))}catch{}
+  if(!o)return toast("Ce fichier n'est pas une sauvegarde de Mon ascension.");
+  const old=cfg&&{cfg,quests,days};use(o);picking='';view='jour';cur=today;save();draw();up();toast('Partie restaurée',old?()=>{use(old);save();draw()}:undefined);
+};
+
+/* ---- installation sur l'écran d'accueil ---- */
+const alone=matchMedia('(display-mode:standalone)').matches||navigator.standalone===true,ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let ask=null;
+function offer(){
+  let no=false;try{no=localStorage.getItem('ascension.install')==='non'}catch{}
+  const on=!alone&&!no&&(ask||(ios&&!cfg));$('inst').hidden=!on;if(!on)return;
+  $('iT').textContent=ask?"Installe le jeu sur ton téléphone ou ton ordinateur : il s'ouvre comme une appli, même sans internet.":"Dans Safari, touche le bouton de partage puis « Sur l'écran d'accueil ». Ouvre ensuite le jeu depuis son icône avant de commencer, car une partie commencée ici n'y apparaîtrait pas.";$('iY').hidden=!ask;
+}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;offer()});addEventListener('appinstalled',()=>{ask=null;offer()});
+$('iY').onclick=async()=>{const a=ask;ask=null;await a.prompt();offer()};$('iN').onclick=()=>{try{localStorage.setItem('ascension.install','non')}catch{}$('inst').hidden=true};
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+/* ---- minuit ---- */
+const tick=()=>{const n=iso(new Date());if(n!==today){const t=cur===today;today=n;if(t)cur=n;draw()}};setInterval(tick,20000);document.addEventListener('visibilitychange',tick);
+place(0);$('flag').textContent=1;boot();
+}

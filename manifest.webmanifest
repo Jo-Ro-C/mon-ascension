@@ -1,0 +1,17 @@
+{
+  "name": "Mon ascension",
+  "short_name": "Ascension",
+  "description": "Gagne de l'XP en validant tes objectifs du jour et grimpe la montagne.",
+  "lang": "fr",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#2a1230",
+  "theme_color": "#2a1230",
+  "icons": [
+    { "src": "icons/icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icone-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icone-masque-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
