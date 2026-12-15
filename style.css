@@ -92,7 +92,7 @@ input[type=text],input[type=number]{width:100%;height:50px;border-radius:12px;bo
 #save{margin:8px 0 22px}#save p{margin-top:6px}
 #ver{margin-top:22px;font-size:14px}
 .goo{display:flex;align-items:center;justify-content:center;gap:12px;min-height:52px;padding:0 20px;border-radius:14px;background:#fff;color:#1f1f1f;font-weight:700;border:1px solid #747775}.goo:disabled{opacity:.55;cursor:default}.goo .g{flex:none;width:20px;height:20px}.acts .goo{flex:1 1 230px}
-#deja{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:0 0 24px;padding:16px;border-radius:18px;background:var(--soft)}#deja p{flex:1 1 200px}#deja .goo{flex:1 1 270px}
+#deja{display:grid;gap:14px;margin:0 0 28px;padding:18px;border-radius:18px;background:var(--soft)}#deja h3{margin-bottom:6px}#deja .mute{font-size:14px}
 .pb{color:var(--hot);font-weight:700;margin-top:10px}.pile{display:grid;gap:10px;margin-top:20px}.nu{background:none}#cMail{overflow-wrap:anywhere}a{color:var(--hot)}
 #page{max-width:720px;margin:auto;padding:28px max(18px,env(safe-area-inset-left,0px)) 64px}#page h1{font:400 clamp(30px,8vw,42px)/1.05 var(--disp);margin:18px 0 8px}#page h2{font-size:23px;margin:30px 0 8px}#page ul{padding-left:20px;margin:8px 0}#page li{margin:5px 0}#page p+p{margin-top:10px}
 @media(min-width:900px){#toast{left:72.5%;bottom:24px}}
