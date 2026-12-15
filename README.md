@@ -29,6 +29,8 @@ C'est un site statique. Par défaut, chaque partie reste sur l'appareil du joueu
 - `XP` : les points de chaque difficulté.
 - `tot` : la courbe des niveaux. L'XP ne se perd jamais.
 - `compute` : la position sur la route, les camps, les séries.
+- Les addictions (catégorie `addict`, id en `add-`) : `compute` valide chaque jour terminé, sauf si `count` vaut 1 ce jour-là (« J'ai craqué »). Compteur et record dans `R.tenir`, paliers dans `BONUS`. Elles ne comptent pas dans le minimum.
+- Le minimum et les jokers ne changent qu'en repartant du niveau 0 (`setRule`).
 - `succes` : les badges. Ils sont recalculés depuis le journal, rien n'est enregistré à part.
 - `B` dans `route.js` : les quatre décors, trente jours chacun. `ZONES` : ce qu'on pose dans chaque tranche de dix jours.
 - `lieu()` dans `app.js` dit sur quelle montagne dessiner un jour. Le passage au jour suivant un sommet lance `senvoler()`.
