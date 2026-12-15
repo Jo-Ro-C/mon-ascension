@@ -2,7 +2,7 @@
 
 Un jeu pour tenir ses habitudes. On part du niveau 0, on gagne de l'XP en validant ses objectifs du jour, et on en perd si on n'atteint pas son minimum.
 
-C'est un site statique : pas de serveur, pas de compte, pas d'étape de compilation. Chaque partie reste sur l'appareil du joueur.
+C'est un site statique. Par défaut, chaque partie reste sur l'appareil du joueur. Avec un compte Google, facultatif, elle est aussi enregistrée en ligne et synchronisée entre ses appareils.
 
 ## Fichiers
 
@@ -11,6 +11,10 @@ C'est un site statique : pas de serveur, pas de compte, pas d'étape de compilat
 | `index.html` | La page et le dessin de la montagne |
 | `style.css` | Couleurs, polices et mise en page |
 | `app.js` | Les règles du jeu, l'affichage et la sauvegarde |
+| `src/nuage.js` | La connexion Google et la sauvegarde en ligne (Firebase) |
+| `vendor/nuage.js` | Le même, assemblé avec Firebase : ne pas modifier à la main |
+| `firestore.rules` | Les règles d'accès à la base |
+| `confidentialite.html` | La page de confidentialité |
 | `sw.js` | Le fonctionnement sans internet |
 | `manifest.webmanifest`, `icons/` | L'installation sur l'écran d'accueil |
 | `fonts/` | Lilita One et Figtree (licence SIL OFL, voir `fonts/LICENCES.txt`) |
@@ -30,6 +34,23 @@ Les réglages de départ (perte de 20 XP, 2 jokers par mois) sont dans `$('begin
 - Les parties des joueurs sont dans `localStorage`, sous la clé `ascension.v1`. Ne pas renommer cette clé ni changer le format sans convertir l'ancien dans `clean()` : sinon les joueurs perdent leur progression.
 - Les XP ne sont pas stockés : `compute()` les recalcule à partir du journal. Une règle modifiée dans le code change donc aussi le passé des joueurs.
 - Si un fichier est ajouté ou renommé, mettre à jour `FICHIERS` et `VERSION` dans `sw.js`.
+
+## La sauvegarde en ligne
+
+- Projet Firebase : `mon-ascension` (offre gratuite Spark, base Firestore à Paris).
+- Une partie = un document `parties/{identifiant du joueur}` avec `s` (la partie en texte JSON), `v` (format) et `maj` (heure du serveur).
+- `fusion()` dans `app.js` réunit deux versions d'une même partie : pour chaque objectif, chaque case de chaque jour et les réglages, la modification la plus récente gagne. `gid` identifie la partie ; `gen` augmente quand on restaure un fichier ou qu'on repart de zéro, et la valeur la plus haute l'emporte alors en entier.
+- La configuration présente dans `src/nuage.js` est publique par nature. La protection vient de `firestore.rules`. Ce fichier est une copie : toute modification doit aussi être publiée dans la console Firebase (Firestore, onglet Règles).
+- Si l'adresse du site change, l'ajouter dans la console Firebase : Authentication, Paramètres, Domaines autorisés.
+
+Après une modification de `src/nuage.js` :
+
+```sh
+npm install
+npm run build
+```
+
+Si une nouvelle donnée personnelle est collectée, mettre à jour `confidentialite.html`.
 
 ## Essayer en local
 

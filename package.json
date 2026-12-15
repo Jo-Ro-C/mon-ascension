@@ -1,0 +1,7 @@
+{
+  "name": "mon-ascension",
+  "private": true,
+  "description": "Le jeu lui-même n'a pas besoin de compilation. Ceci ne sert qu'à assembler vendor/nuage.js.",
+  "scripts": { "build": "esbuild src/nuage.js --bundle --format=esm --minify --target=es2020 --legal-comments=none --outfile=vendor/nuage.js" },
+  "devDependencies": { "esbuild": "0.25.12", "firebase": "13.5.1" }
+}

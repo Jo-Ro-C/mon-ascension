@@ -29,14 +29,51 @@ function compute(){
   const l=lev(xp);return{xp,l,base:tot(l),size:100+25*l,run,rec,lost,valid,log,f:(xp-tot(l))/(100+25*l)};
 }
 
-/* ---- sauvegarde : tout reste sur l'appareil, dans localStorage ---- */
+/* ---- sauvegarde sur l'appareil, dans localStorage ----
+   Chaque objectif, chaque case de chaque jour et les réglages portent leur heure de modification (t ou k) :
+   c'est ce qui permet de fusionner deux appareils sans rien perdre. */
 const KEY='ascension.v1';
 const note=t=>{$('note').hidden=!t;$('note').textContent=t||''};
 const ok=()=>true;
-function save(){
-  try{localStorage.setItem(KEY,JSON.stringify({v:1,cfg,quests,days}));note('')}
+const tri=o=>Array.isArray(o)?o.map(tri):o&&typeof o==='object'?Object.fromEntries(Object.keys(o).sort().map(k=>[k,tri(o[k])])):o,canon=o=>JSON.stringify(tri(o));
+const etat=()=>({v:1,cfg,quests,days}),sans=({t,...o})=>canon(o),casse=(D,i)=>i==='*'?String(!!D?.off):canon([D?.done?.[i]||null,D?.count?.[i]||0]);
+let ref={c:null,q:{},d:{},gen:0},haut=0;
+function repere(){ /* mémorise l'état enregistré, pour savoir ensuite ce qui a changé */
+  for(const x of[cfg||{},...quests])haut=Math.max(haut,x.t||0);for(const d in days)for(const i in days[d].k||{})haut=Math.max(haut,days[d].k[i]);
+  ref={c:cfg&&sans(cfg),q:Object.fromEntries(quests.map(q=>[q.id,sans(q)])),d:JSON.parse(JSON.stringify(days)),gen:cfg?.gen||0};
+}
+function dater(){
+  if(!cfg)return;if(cfg.gen!==ref.gen)ref={c:null,q:{},d:{},gen:cfg.gen};
+  const t=Math.max(Date.now(),haut+1);if(sans(cfg)!==ref.c)cfg={...cfg,t};quests=quests.map(q=>sans(q)===ref.q[q.id]?q:{...q,t});
+  for(const d of new Set([...Object.keys(ref.d),...Object.keys(days)])){
+    const A=ref.d[d]||{},B=days[d]||{},k={...A.k};for(const i in B.k||{})k[i]=Math.max(k[i]||0,B.k[i]);
+    for(const i of new Set(['*',...Object.keys({...A.done,...A.count,...B.done,...B.count})]))if(casse(A,i)!==casse(B,i))k[i]=t;
+    days[d]={done:B.done||{},count:B.count||{},...(B.off?{off:true}:{}),k};
+  }
+}
+function ecrire(){
+  repere();
+  try{localStorage.setItem(KEY,JSON.stringify(etat()));note('')}
   catch{note("Ton navigateur refuse d'enregistrer la partie. Quitte la navigation privée ou libère de la place.")}
 }
+function save(){dater();ecrire();planifier()}
+const neuf=(x,y)=>!x?y:!y?x:(x.t||0)!==(y.t||0)?((x.t||0)>(y.t||0)?x:y):canon(x)>canon(y)?x:y;
+function jourFusion(a,b){
+  if(!a||!b)return a||b;const o={done:{},count:{},k:{}};
+  for(const i of new Set(['*',...Object.keys({...a.done,...a.count,...a.k,...b.done,...b.count,...b.k})])){
+    const ta=a.k?.[i]||0,tb=b.k?.[i]||0,S=ta!==tb?(ta>tb?a:b):casse(a,i)>=casse(b,i)?a:b;
+    if(i==='*'){if(S.off)o.off=true}else{if(S.done?.[i])o.done[i]=S.done[i];if(S.count?.[i])o.count[i]=S.count[i]}
+    if(ta||tb)o.k[i]=Math.max(ta,tb);
+  }
+  return o;
+}
+function fusion(a,b){ /* même résultat dans les deux sens ; « gen » augmente quand on restaure ou qu'on repart de zéro */
+  if(a.cfg.gen!==b.cfg.gen)return a.cfg.gen>b.cfg.gen?a:b;
+  const q=new Map(),d={};for(const x of[...a.quests,...b.quests])q.set(x.id,neuf(q.get(x.id),x));
+  for(const k of new Set([...Object.keys(a.days),...Object.keys(b.days)]))d[k]=jourFusion(a.days[k],b.days[k]);
+  return{cfg:neuf(a.cfg,b.cfg),quests:[...q.values()].sort((x,y)=>x.ts-y.ts||(x.id<y.id?-1:1)),days:d};
+}
+const heure=t=>Number.isSafeInteger(t)&&t>0?{t}:{};
 const isDay=d=>/^\d{4}-\d\d-\d\d$/.test(d)&&iso(dt(d))===d,int=(v,lo,hi,def)=>{v=Math.round(Number(v));return v>=lo&&v<=hi?v:def},txt=(v,n)=>String(v??'').slice(0,n),cat=c=>Object.hasOwn(CAT,c)?c:'vie';
 function clean(o){ /* relit une sauvegarde en ne gardant que ce qui est valide ; renvoie null si elle est inutilisable */
   if(!o||typeof o!=='object'||!o.cfg||!isDay(o.cfg.start)||!Array.isArray(o.cfg.rules)||!Array.isArray(o.quests))return null;
@@ -44,18 +81,20 @@ function clean(o){ /* relit une sauvegarde en ne gardant que ce qui est valide ;
   const rules=o.cfg.rules.filter(x=>x&&isDay(x.from)).map(x=>({from:x.from,min:int(x.min,1,15,2),pen:int(x.pen,0,100,20),rest:wk(x.rest),jok:int(x.jok,0,10,2)})).sort(by);if(!rules.length)return null;
   const quests=o.quests.filter(q=>q&&q.id&&isDay(q.from)&&Array.isArray(q.sched)&&q.name).map(q=>{
     const sched=q.sched.filter(x=>x&&isDay(x.from)).map(x=>({from:x.from,days:wk(x.days),...(x.once?{once:true}:{})})).sort(by),goal=int(q.goal,1,100000,0);
-    return{id:txt(q.id,40),name:txt(q.name,80),cat:cat(q.cat),xp:int(q.xp,1,1000,20),...(goal?{goal,unit:txt(q.unit,20),step:int(q.step,1,100000,1)}:{}),from:q.from,plan:isDay(q.plan)?q.plan:q.from,...(isDay(q.end)?{end:q.end}:{}),sched:sched.length?sched:[{from:q.from,days:ALL}],ts:Number(q.ts)||0}});
+    return{id:txt(q.id,40),name:txt(q.name,80),cat:cat(q.cat),xp:int(q.xp,1,1000,20),...(goal?{goal,unit:txt(q.unit,20),step:int(q.step,1,100000,1)}:{}),from:q.from,plan:isDay(q.plan)?q.plan:q.from,...(isDay(q.end)?{end:q.end}:{}),sched:sched.length?sched:[{from:q.from,days:ALL}],ts:Number(q.ts)||0,...heure(q.t)}});
   const days={};for(const[d,D]of Object.entries(o.days||{})){if(!isDay(d)||!D)continue;const done={},count={};
     for(const[i,e]of Object.entries(D.done||{}))if(e)done[i]={xp:int(e.xp,0,1000,0),n:txt(e.n,80),c:cat(e.c)};
     for(const[i,n]of Object.entries(D.count||{}))if(Number(n)>0)count[i]=int(n,1,1e6,1);
-    days[d]={done,count,...(D.off?{off:true}:{})}}
-  return{cfg:{start:o.cfg.start>today?today:o.cfg.start,rules},quests,days};
+    const k={};for(const[i,t]of Object.entries(D.k||{}))if(heure(t).t)k[i]=t;
+    days[d]={done,count,...(D.off?{off:true}:{}),k}}
+  return{cfg:{start:o.cfg.start>today?today:o.cfg.start,rules,gid:txt(o.cfg.gid,40),gen:int(o.cfg.gen,0,1e9,0),...heure(o.cfg.t)},quests,days};
 }
-const use=o=>{cfg=o.cfg;quests=o.quests;days=o.days};
+const use=o=>{cfg=o.cfg;quests=o.quests;days=o.days;repere()};
 function boot(){
   live=true;let raw=null;try{raw=localStorage.getItem(KEY)}catch{note("Ton navigateur bloque l'enregistrement : ta partie ne sera pas gardée.")}
-  if(raw){let o=null;try{o=clean(JSON.parse(raw))}catch{}if(o)use(o);else{try{localStorage.setItem(KEY+'.illisible',raw)}catch{}note('Ta partie enregistrée est illisible. Restaure une sauvegarde depuis « Règles » ou recommence.')}}
+  if(raw){let o=null;try{o=clean(JSON.parse(raw))}catch{}if(o){use(o);if(!cfg.gid){cfg={...cfg,gid:uid()};ecrire()}}else{try{localStorage.setItem(KEY+'.illisible',raw)}catch{}note('Ta partie enregistrée est illisible. Restaure une sauvegarde depuis « Règles » ou recommence.')}}
   navigator.storage?.persist?.().catch(()=>{});draw();
+  if(lireCpt())charger().catch(()=>{souci='Hors ligne : tes changements partiront au retour de la connexion.';majCompte()});
 }
 addEventListener('storage',e=>{if(e.key===KEY&&e.newValue&&!picking){try{const o=clean(JSON.parse(e.newValue));if(o){use(o);draw()}}catch{}}});
 
@@ -85,7 +124,7 @@ function draw(){
   if(cfg)R=compute();scene();
   const pk=!cfg||!!picking;$('start').hidden=!pk;$('nav').hidden=pk;for(const v of['jour','journal','regles'])$('v-'+v).hidden=pk||v!==view;
   document.querySelectorAll('#nav button').forEach(b=>b.dataset.v===view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
-  steps();offer();if(pk)return;
+  steps();offer();abri();$('deja').hidden=!!cfg||!!moi;if(pk)return;
   if(view==='jour')drawDay();if(view==='journal')drawLog();if(view==='regles')drawRest();
 }
 function drawDay(){
@@ -173,11 +212,12 @@ $('pre').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.
 $('begin').onclick=()=>{
   if(!ok())return;const mode=picking,min=draft.min;let t=Date.now();
   pool.forEach((p,i)=>{const on=chosen.has(i);
-    if(p.q&&!on){const live=quests.find(q=>q.id===p.q.id);if(!live)return;const n={...live,end:today};quests=quests.map(q=>q.id===n.id?n:q);save()}
-    if(p.p&&on){const[name,cat,xp,goal,unit,step]=p.p,n={id:uid()+i,name,cat,xp,...(goal?{goal,unit,step}:{}),from:today,plan:today,sched:[{from:today,days:ALL}],ts:t++};quests=[...quests,n];save()}});
+    if(p.q&&!on){const live=quests.find(q=>q.id===p.q.id);if(!live)return;const n={...live,end:today};quests=quests.map(q=>q.id===n.id?n:q)}
+    if(p.p&&on){const[name,cat,xp,goal,unit,step]=p.p,n={id:uid()+i,name,cat,xp,...(goal?{goal,unit,step}:{}),from:today,plan:today,sched:[{from:today,days:ALL}],ts:t++};quests=[...quests,n]}});
   picking='';
-  if(mode==='keep'){if(min!==rule().min)setRule({min})}
-  else{if(mode&&days[today]){delete days[today];save()}cfg={start:today,rules:[{...(mode?rule():{pen:20,rest:[],jok:2}),from:today,min}]};save()}
+  if(mode==='zero'){quests=quests.filter(q=>!q.end||q.end>today);days={}}
+  if(mode==='keep'){if(min!==rule().min)setRule({min});else save()}
+  else{cfg={gid:mode?cfg.gid:uid(),gen:mode?cfg.gen+1:0,start:today,rules:[{...(mode?rule():{pen:20,rest:[],jok:2}),from:today,min}]};save()}
   view='jour';cur=today;draw();up();if(mode)toast(mode==='keep'?'Objectifs mis à jour':'Nouvelle partie au niveau 0');
 };
 $('back').onclick=()=>{picking='';draw();up()};
@@ -215,14 +255,103 @@ for(const[b,m]of[['aK','keep'],['aY','zero']])$(b).onclick=()=>{$('ask').close()
 $('exp').onclick=async()=>{
   const name=`mon-ascension-${today}.json`,blob=new Blob([JSON.stringify({app:'mon-ascension',v:1,cfg,quests,days},null,1)],{type:'application/json'}),file=new File([blob],name,{type:'application/json'});
   if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]});return}catch(x){if(x.name==='AbortError')return}}
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast('Sauvegarde téléchargée');
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast('Copie téléchargée');
 };
 document.querySelectorAll('.imp').forEach(b=>b.onclick=()=>$('file').click());
 $('file').onchange=async()=>{
   const f=$('file').files[0];$('file').value='';if(!f)return;let o=null;try{o=clean(JSON.parse(await f.text()))}catch{}
   if(!o)return toast("Ce fichier n'est pas une sauvegarde de Mon ascension.");
-  const old=cfg&&{cfg,quests,days};use(o);picking='';view='jour';cur=today;save();draw();up();toast('Partie restaurée',old?()=>{use(old);save();draw()}:undefined);
+  const old=cfg&&{cfg,quests,days};o.cfg=old?{...o.cfg,gid:cfg.gid,gen:cfg.gen+1}:{...o.cfg,gid:o.cfg.gid||uid()};use(o);picking='';view='jour';cur=today;save();draw();up();toast('Partie restaurée',old?()=>{use({...old,cfg:{...old.cfg,gen:cfg.gen+1}});save();draw()}:undefined);
 };
+
+/* ---- compte Google et sauvegarde en ligne (le module est dans src/nuage.js) ---- */
+const CPT='ascension.compte',DEJA='ascension.enligne', /* DEJA : ce compte a déjà eu une partie en ligne, donc son absence veut dire qu'elle a été supprimée */
+  lireCpt=()=>{try{return localStorage.getItem(CPT)||''}catch{return''}},ecrireCpt=v=>{try{v?localStorage.setItem(CPT,v):[CPT,DEJA].forEach(k=>localStorage.removeItem(k))}catch{}};
+let N=null,module_=null,moi=null,occupe=false,encore=false,tempo=0,vu=0,souci='',choix=null;
+const charger=()=>module_||(module_=import('./vendor/nuage.js').then(m=>{N=m;m.suivre(quiSuisJe);return m},e=>{module_=null;throw e}));
+const planifier=()=>{if(moi){clearTimeout(tempo);tempo=setTimeout(sync,1200)}majCompte()};
+function quiSuisJe(u){const avant=moi?.uid;moi=u;if(u&&u.uid!==avant)sync();if(!u&&lireCpt())souci='Ta connexion a expiré. Reconnecte-toi pour reprendre la sauvegarde en ligne.';majCompte();draw()}
+const pause=ms=>new Promise(r=>setTimeout(r,ms));
+const norm=o=>clean(JSON.parse(JSON.stringify(o)));
+function decider(s,u,force){ /* que faire de la partie d'ici et de celle en ligne ? */
+  const ici=cfg?norm(etat()):null,autre=!!lireCpt()&&lireCpt()!==u;let la=null;
+  if(s!==null){try{const o=JSON.parse(s);la=o.v>1?null:clean(o)}catch{}if(!la)throw{code:'illisible'}}
+  if(!la&&!force){let d='';try{d=localStorage.getItem(DEJA)}catch{}if(d===u)return{ecrire:null,efface:true}}
+  if(force==='ici')return{ecrire:JSON.stringify({v:1,...ici})};
+  if(force==='la')return{ecrire:null,garder:la,net:true};
+  if(!ici)return{ecrire:null,garder:la};
+  if(!la)return autre?{ecrire:null,choix:true,ici,la}:{ecrire:JSON.stringify({v:1,...ici})};
+  if(autre||ici.cfg.gid!==la.cfg.gid)return{ecrire:null,choix:true,ici,la};
+  const m=fusion(ici,la);return{ecrire:canon(m)===canon(la)?null:JSON.stringify({v:1,...m}),garder:m};
+}
+async function sync(force){
+  if(!moi||(choix&&!force))return;if(occupe){encore=true;return}
+  occupe=true;encore=false;clearTimeout(tempo);tempo=0;majCompte();const u=moi.uid;let r=null;
+  try{
+    if(navigator.onLine===false)throw{code:'unavailable'};
+    await Promise.race([N.echanger(u,s=>(r=decider(s,u,force)).ecrire),pause(25000).then(()=>{throw{code:'unavailable'}})]);
+    if(moi?.uid===u){
+      if(r.choix){choix=r;demander()}
+      else if(r.efface){moi=null;ecrireCpt('');souci='';N.deconnecter();draw();toast('Ce compte a été supprimé depuis un autre appareil. Ta partie reste ici.')}
+      else{
+        choix=null;ecrireCpt(u);vu=Date.now();souci='';if(r.ecrire||r.garder)try{localStorage.setItem(DEJA,u)}catch{}
+        if(r.net&&!r.garder)vider();
+        else if(r.garder){ /* la partie a pu changer pendant l'échange : on refusionne avant d'adopter */
+          const cur=cfg&&!r.net?norm(etat()):null,n=cur&&cur.cfg.gid===r.garder.cfg.gid?fusion(cur,r.garder):cur||r.garder;
+          if(!cur||canon(n)!==canon(cur)){use(n);ecrire();if(!cur){picking='';view='jour';cur_();toast('Partie retrouvée')}draw()}
+          if(canon(n)!==canon(r.garder))encore=true;
+        }else if(!cfg)toast('Connecté. Aucune partie en ligne : commence la tienne.');
+      }
+    }
+  }catch(e){const c=e?.code||'';souci=c==='illisible'?'La partie en ligne vient d\'une version plus récente du jeu. Ferme le jeu puis rouvre-le.':c==='permission-denied'?'La sauvegarde en ligne a été refusée. Déconnecte-toi puis reconnecte-toi.':c==='resource-exhausted'?"Le service en ligne est saturé pour aujourd'hui. Nouvel essai plus tard.":'Hors ligne : tes changements partiront au retour de la connexion.';if(!/^(illisible|permission|resource|unavailable|unknown)/.test(c))console.warn(e)}
+  finally{occupe=false;majCompte();if(encore&&moi&&!choix)tempo=setTimeout(sync,300)}
+}
+const cur_=()=>{cur=today;up()};
+function vider(){cfg=null;quests=[];days={};R=null;picking='';view='jour';repere();try{localStorage.removeItem(KEY)}catch{}chooser('');draw()}
+function majCompte(){
+  const on=!!moi;$('cOn').hidden=!on;$('cOff').hidden=on;$('cMail').textContent=moi?.mail||'';
+  $('cEtat').textContent=souci||(choix?'Choisis quelle partie garder pour terminer.':occupe||tempo?'Enregistrement en ligne…':vu?`Enregistrée en ligne à ${new Date(vu).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}.`:'Connexion à ta partie en ligne…');
+  $('cPb').hidden=on||!souci;$('cPb').textContent=souci;
+}
+const ERR={'auth/popup-blocked':'Ton navigateur a bloqué la fenêtre Google. Autorise les fenêtres pop-up pour ce site, puis réessaie.','auth/network-request-failed':"Pas de connexion internet. Réessaie dans un instant.",'auth/operation-not-supported-in-this-environment':'La connexion ne marche pas dans ce navigateur. Ouvre le jeu dans Safari ou Chrome.','auth/web-storage-unsupported':'La connexion ne marche pas en navigation privée.','auth/unauthorized-domain':"Cette adresse du jeu n'est pas autorisée pour la connexion Google."};
+const erreur=(e,el)=>{const c=e?.code||'';if(/popup-closed|cancelled-popup|user-cancelled/.test(c))return;el.hidden=false;el.textContent=ERR[c]||`Ça n'a pas marché. Réessaie dans un instant.${c?` (${c})`:''}`};
+/* connexion : la fenêtre d'explication laisse le temps de charger le module, car le navigateur n'accepte la fenêtre Google que juste après un appui */
+document.querySelectorAll('.cx').forEach(b=>b.onclick=()=>{
+  $('coE').hidden=true;$('coGo').disabled=!N;$('dCo').showModal();
+  charger().then(()=>{$('coGo').disabled=false},()=>{$('coE').hidden=false;$('coE').textContent='Pas de connexion internet. Réessaie dans un instant.'});
+});
+$('coNo').onclick=()=>$('dCo').close();
+$('coGo').onclick=()=>{$('coE').hidden=true;const p=N.connecter();$('coGo').disabled=true;p.then(()=>{souci='';$('dCo').close()},e=>erreur(e,$('coE'))).finally(()=>{$('coGo').disabled=false})};
+/* deux parties différentes : c'est au joueur de choisir */
+function resume(o){const s=[cfg,quests,days];cfg=o.cfg;quests=o.quests;days=o.days;const x=compute();[cfg,quests,days]=s;return`Niveau ${x.l}, ${nf(x.xp)} XP, commencée le ${fmt(o.cfg.start,{day:'numeric',month:'long'})}`}
+function demander(){
+  const{ici,la}=choix;$('cfT').textContent=la?'Quelle partie veux-tu garder ?':"Cet appareil contient la partie d'un autre compte";
+  $('cfP').textContent=la?"Il y a une partie sur ton compte et une autre sur cet appareil. Celle que tu ne gardes pas sera effacée.":'Tu peux commencer une nouvelle partie ou reprendre celle-ci avec ton compte.';
+  $('cfLa').innerHTML=la?'Garder celle de mon compte<small></small>':"Commencer une nouvelle partie<small>Celle de cet appareil sera effacée d'ici</small>";if(la)$('cfLa').lastElementChild.textContent=resume(la);
+  $('cfIci').innerHTML='Garder celle de cet appareil<small></small>';$('cfIci').lastElementChild.textContent=resume(ici);
+  if(!$('dCf').open)$('dCf').showModal();
+}
+$('cfLa').onclick=()=>{$('dCf').close();sync('la')};$('cfIci').onclick=()=>{$('dCf').close();sync('ici')};
+const renoncer=()=>{$('dCf').close();choix=null;moi=null;N.deconnecter();majCompte();draw()};$('cfNo').onclick=renoncer;$('dCf').oncancel=e=>{e.preventDefault();renoncer()};
+/* quitter : la partie doit être en ligne avant d'être retirée de l'appareil */
+$('cOut').onclick=()=>{$('quE').hidden=true;$('dQu').showModal()};$('quNo').onclick=()=>$('dQu').close();
+$('quGo').onclick=async()=>{
+  $('quGo').disabled=true;let n=0;while(occupe&&n++<100)await pause(100);await sync();n=0;while((occupe||encore)&&n++<100){await pause(100);if(!occupe&&encore)await sync()}
+  $('quGo').disabled=false;if(occupe||encore||souci||choix){$('quE').hidden=false;$('quE').textContent="Ta partie n'a pas pu être enregistrée en ligne. Vérifie ta connexion, puis réessaie.";return}
+  moi=null;ecrireCpt('');await N.deconnecter();$('dQu').close();vider();majCompte();toast('Tu es déconnecté');
+};
+$('cDel').onclick=()=>{$('suE').hidden=true;$('dSu').showModal()};$('suNo').onclick=()=>$('dSu').close();
+$('suGo').onclick=()=>{
+  $('suE').hidden=true;$('suGo').disabled=true;const u=moi,p=N.supprimer();moi=null;clearTimeout(tempo);
+  p.then(()=>{ecrireCpt('');souci='';vu=0;$('dSu').close();toast('Compte supprimé')},e=>{moi=u;erreur(e,$('suE'))}).finally(()=>{$('suGo').disabled=false;majCompte();draw()});
+};
+addEventListener('online',()=>{if(lireCpt()&&!N)charger().catch(()=>{});sync()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden?tempo:Date.now()-vu>15000)sync()});
+setInterval(()=>{if(!document.hidden)sync()},120000);
+/* proposer la sauvegarde en ligne après la première journée validée */
+const PLUS='ascension.abri';
+function abri(){let d=0;try{d=+localStorage.getItem(PLUS)||0}catch{}$('abri').hidden=!(cfg&&!picking&&!moi&&!lireCpt()&&R?.valid&&view==='jour'&&Date.now()-d>14*864e5)}
+$('abN').onclick=()=>{try{localStorage.setItem(PLUS,Date.now())}catch{}$('abri').hidden=true};
 
 /* ---- installation sur l'écran d'accueil ---- */
 const alone=matchMedia('(display-mode:standalone)').matches||navigator.standalone===true,ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);

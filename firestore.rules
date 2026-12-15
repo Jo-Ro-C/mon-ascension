@@ -1,0 +1,22 @@
+rules_version = '2';
+
+// Chaque joueur ne peut lire, modifier et supprimer que sa propre partie.
+// Tout le reste est refusé.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /parties/{uid} {
+      function proprietaire() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+      function valide() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['v', 's', 'maj'])
+          && d.v is int
+          && d.s is string && d.s.size() < 900000
+          && d.maj == request.time;
+      }
+      allow read, delete: if proprietaire();
+      allow create, update: if proprietaire() && valide();
+    }
+  }
+}
