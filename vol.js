@@ -1,7 +1,7 @@
 /* L'envol en parapente, d'un sommet au pied de la montagne suivante.
    envol({hero, scr, homme, de, vers, k, ici, change, fin}) : hero, la fenêtre ; homme, le dessin du grimpeur assis ; toile, le numéro de sa voile ; scr, ce qui défile ; de et vers, deux entrées de Route.M ;
    k(), la taille d'une unité du dessin ; ici(), la place du grimpeur dans hero ; change() passe à la nouvelle montagne ; fin() à l'arrivée. */
-window.vVol='4.2';
+window.vVol='4.3';
 const envol=(()=>{
   const{P,C,L,G,E,S,mix}=Route.outils,lim=x=>Math.max(0,Math.min(1,x)),part=(t,a,b)=>lim((t-a)/(b-a)),doux=x=>x*x*(3-2*x),sort=x=>1-(1-x)**3,va=(a,b,k)=>a+(b-a)*k;
   /* les voiles de la boutique : 0 rouge, 1 arc-en-ciel, 2 étoilée, 3 en flammes, 4 montgolfière */
