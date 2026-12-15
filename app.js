@@ -1,5 +1,5 @@
 'use strict';
-window.vApp='3.5';
+window.vApp='4.0';
 {
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const CAT={corps:['Sport','#cf3519','<path d="M3 9v6M6.5 6.5v11M17.5 6.5v11M21 9v6M6.5 12h11"/>'],projet:['Travail','#2462c7','<path d="M4 20h16M6 16V9M11 16V4M16 16v-9"/>'],esprit:['Esprit','#7a3fb8','<path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1c3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14"/>'],vie:['Quotidien','#15795a','<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>'],addict:['Addiction','#b04a12','<path d="M10 14.500l-2.500 2.500a3.500 3.500 0 0 1-5-5l3-3M14 9.500l2.500-2.500a3.500 3.500 0 0 1 5 5l-3 3M8 3.500v2.500M3.500 8h2.500M16 20.500v-2.500M20.500 16h-2.500"/>']};
@@ -78,8 +78,9 @@ function fusion(a,b){ /* même résultat dans les deux sens ; « gen » augmente
   if(a.cfg.gen!==b.cfg.gen)return a.cfg.gen>b.cfg.gen?a:b;
   const q=new Map(),d={};for(const x of[...a.quests,...b.quests])q.set(x.id,neuf(q.get(x.id),x));
   for(const k of new Set([...Object.keys(a.days),...Object.keys(b.days)]))d[k]=jourFusion(a.days[k],b.days[k]);
-  return{cfg:neuf(a.cfg,b.cfg),quests:[...q.values()].sort((x,y)=>x.ts-y.ts||(x.id<y.id?-1:1)),days:d};
+  const ac=union(a.cfg.achats,b.cfg.achats);return{cfg:neuf({...a.cfg,...ac},{...b.cfg,...ac}),quests:[...q.values()].sort((x,y)=>x.ts-y.ts||(x.id<y.id?-1:1)),days:d};
 }
+const union=(x,y)=>{const o={...x};for(const i in y||{})o[i]=Math.max(o[i]||0,y[i]);return Object.keys(o).length?{achats:o}:{}};
 const heure=t=>Number.isSafeInteger(t)&&t>0?{t}:{};
 const isDay=d=>/^\d{4}-\d\d-\d\d$/.test(d)&&iso(dt(d))===d,int=(v,lo,hi,def)=>{v=Math.round(Number(v));return v>=lo&&v<=hi?v:def},txt=(v,n)=>String(v??'').slice(0,n),cat=c=>Object.hasOwn(CAT,c)?c:'vie';
 function clean(o){ /* relit une sauvegarde en ne gardant que ce qui est valide ; renvoie null si elle est inutilisable */
@@ -94,7 +95,7 @@ function clean(o){ /* relit une sauvegarde en ne gardant que ce qui est valide ;
     for(const[i,n]of Object.entries(D.count||{}))if(Number(n)>0)count[i]=int(n,1,1e6,1);
     const k={};for(const[i,t]of Object.entries(D.k||{}))if(heure(t).t)k[i]=t;
     days[d]={done,count,...(D.off?{off:true}:{}),k}}
-  return{cfg:{start:o.cfg.start>today?today:o.cfg.start,rules,gid:txt(o.cfg.gid,40),gen:int(o.cfg.gen,0,1e9,0),...(o.cfg.raz?{raz:true}:{}),...(o.cfg.look?{look:Grimpeur.lire(o.cfg.look)}:{}),...heure(o.cfg.t)},quests,days};
+  return{cfg:{start:o.cfg.start>today?today:o.cfg.start,rules,gid:txt(o.cfg.gid,40),gen:int(o.cfg.gen,0,1e9,0),...(o.cfg.raz?{raz:true}:{}),...(o.cfg.look?{look:Grimpeur.lire(o.cfg.look)}:{}),...union(Object.fromEntries(Object.entries(o.cfg.achats||{}).filter(([i,p])=>/^[a-z]\d{1,3}$/.test(i)&&int(p,0,1e5,-1)>=0).map(([i,p])=>[i,int(p,0,1e5,0)]))),...heure(o.cfg.t)},quests,days};
 }
 const use=o=>{cfg=o.cfg;quests=o.quests;days=o.days;repere()};
 function boot(){
@@ -122,7 +123,7 @@ function voir(){ /* ne garde dans la page que les décors proches de ce qu'on re
   if(!prevu&&self.requestIdleCallback)prevu=requestIdleCallback(()=>{prevu=0;for(const i of[b+1,a-1])if(i>=0&&i<NZ)Route.zone(i,v,mt)},{timeout:4000});
   temps.regler(type,calm.matches?0:force(((bas+ht)/2-60)/PAS));
 }
-function marquer(e){const f=e.querySelectorAll('.fait');f.forEach(x=>{x.style.strokeDasharray=`${Math.max(0,Route.long(pos)-Route.long(+x.dataset.j))} 99999`;x.style.visibility=pos>+x.dataset.j?'':'hidden'});e.querySelectorAll('.et').forEach(x=>x.classList.toggle('ok',+x.dataset.j<=pos+.02))}
+function marquer(e){const f=e.querySelectorAll('.fait');f.forEach(x=>{x.style.strokeDasharray=`${Math.max(0,Route.long(pos)-Route.long(+x.dataset.j))} 99999`;x.style.visibility=pos>+x.dataset.j?'':'hidden'});e.querySelectorAll('.et,.sg').forEach(x=>x.classList.toggle('ok',+x.dataset.j<=pos+.02))}
 /* près du sommet, on regarde un peu plus haut pour voir ce qui dépasse des nuages */
 function cadrer(){const k=large(),s=$('scr'),h=Math.max(0,pos-FIN+1)*.42;s.scrollTop=HT*k-(60+(pos+.35+h)*PAS)*k-s.clientHeight*(innerWidth<900&&!grand()?.46:.5)}
 function place(p){
@@ -134,7 +135,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)voir()});
 /* l'envol, en plein écran, du sommet au pied de la montagne suivante */
 function senvoler(){
   const h=$('hero');vol=true;cancelAnimationFrame(raf);if(!grand())h.classList.add('max');document.body.style.overflow='hidden';document.querySelector('main').inert=true;$('dep').hidden=true;place(FIN);cadrer();
-  envol({hero:h,scr:$('scr'),homme:Grimpeur.vol(cfg?.look),de:M[mt],vers:M[mt+1],k:large,
+  envol({hero:h,scr:$('scr'),homme:Grimpeur.vol(porte(cfg?.look)),toile:porte(cfg?.look).w,de:M[mt],vers:M[mt+1],k:large,
     ici:()=>{const a=h.getBoundingClientRect(),b=$('pile').getBoundingClientRect(),k=large(),q=chemin(pos);return{x:b.left-a.left+q.x*k,y:b.bottom-a.top-q.a*k}},
     change:()=>{mt++;effacerZones();place(0);const k=large(),s=$('scr');s.scrollTop=HT*k-60*k-s.clientHeight*.62;voir()},
     fin:()=>{vol=false;h.classList.remove('max');document.body.style.overflow='';document.querySelector('main').inert=false;effacerZones();place(0);scene()}});
@@ -153,7 +154,7 @@ function scene(){
     else senvoler();
     vuL=l;vuP=p;
   }
-  $('lvlN').textContent=l;$('zone').textContent=pos>=FIN||j>=FIN?'Sommet':Route.nom(Math.floor(j),m);$('dep').hidden=!cfg||vol;
+  $('lvlN').textContent=l;$('zone').textContent=pos>=FIN||j>=FIN?'Sommet':Route.nom(Math.floor(j),m);$('dep').hidden=!cfg||vol;$('bourse').hidden=!cfg||vol;
   $('xpL').textContent=cfg?`${nf(R.xp-R.base)} / ${nf(R.size)} XP`:'0 / 100 XP';$('xpR').textContent=`Niveau ${l+1} dans ${nf(cfg?R.base+R.size-R.xp:100)} XP`;$('xpB').style.width=f*100+'%';
 }
 function deplier(on){$('hero').classList.toggle('max',on);document.querySelector('main').inert=on;$('dep').textContent=on?'Replier':'Toute la route';document.body.style.overflow=on?'hidden':'';effacerZones();place(pos);cadrer();voir()}
@@ -166,15 +167,15 @@ const icon=(c,done)=>`<span class="ic" style="--c:${CAT[c][1]}"><svg viewBox="0 
 const rows=new Map();let tabJ='';
 /* met le grimpeur de la route à la tenue enregistrée */
 let mise='';
-function habiller(){const x=JSON.stringify(Grimpeur.lire(cfg?.look));if(x!==mise){mise=x;hik.querySelector('.b').innerHTML=Grimpeur.marche(cfg?.look)}}
+function habiller(){const o=porte(cfg?.look),x=JSON.stringify(o);if(x===mise)return;mise=x;hik.querySelector('.b').innerHTML=Grimpeur.marche(o);if(Route.style(o.t,o.w)){effacerZones();if(vuL!==null)voir()}}
 let enRaz=false;
 function draw(){
-  if(!live&&!cfg)return;habiller();
-  if(cfg)R=compute();if(!cfg?.raz)enRaz=false;else if(!enRaz){enRaz=true;vuL=null;chooser('')}const pk=!joue();document.body.classList.toggle('config',pk);scene();
-  $('start').hidden=!pk;if(pk)config();$('nav').hidden=pk;for(const v of['jour','journal','succes','regles'])$('v-'+v).hidden=pk||v!==view;
+  if(!live&&!cfg)return;
+  if(cfg)R=compute();habiller();if(!cfg?.raz)enRaz=false;else if(!enRaz){enRaz=true;vuL=null;chooser('')}const pk=!joue();document.body.classList.toggle('config',pk);scene();
+  $('start').hidden=!pk;if(pk)config();$('nav').hidden=pk;for(const v of['jour','journal','succes','boutique','regles'])$('v-'+v).hidden=pk||v!==view;
   document.querySelectorAll('#nav button').forEach(b=>b.dataset.v===view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   steps();drawRest();offer();abri();$('deja').hidden=!!cfg||!!moi;if(pk)return;
-  if(view==='jour')drawDay();if(view==='journal')drawLog();if(view==='succes')drawSuc();if(view==='regles'){$('rMin').textContent=rule().min;$('rJok').textContent=rule().jok}pastille();
+  if(view==='jour')drawDay();if(view==='journal')drawLog();if(view==='succes')drawSuc();if(view==='boutique')drawBou();$('boN').textContent=nf(solde());$('bourse').setAttribute('aria-label',`${pl(solde(),'pièce')}, ouvrir la boutique`);if(view==='regles'){$('rMin').textContent=rule().min;$('rJok').textContent=rule().jok}pastille();
 }
 function drawDay(){
   if(cur>today)cur=today;if(cur<cfg.start)cur=cfg.start;
@@ -184,7 +185,7 @@ function drawDay(){
   const pass=!g.miss&&(g.need>0||g.n>0);$('gate').className=pass?'ok':'';
   $('pips').innerHTML=Array.from({length:Math.max(g.need,1)},(_,i)=>`<i class="${i<g.n?'on':''}"></i>`).join('');
   let t,s;
-  if(pass){const so=isT&&g.pos%FIN===0&&g.pos;t=so?'Sommet atteint !':isT?`Jour ${g.pos} atteint`:'Journée validée';s=`${pl(g.n,'objectif')} ${g.n>1?'faits':'fait'}, +${g.gain} XP.${isT?" Les objectifs en plus rapportent toujours de l'XP.":''}`;if(so&&so<M.length*FIN)s=`${pl(g.n,'objectif')} ${g.n>1?'faits':'fait'}, +${g.gain} XP. Ton parapente est prêt : valide ta prochaine journée pour t'envoler.`}
+  if(pass){const so=isT&&g.pos%FIN===0&&g.pos;const pi=` et +${Boutique.GAINS.jour} pièces`;t=so?'Sommet atteint !':isT?`Jour ${g.pos} atteint`:'Journée validée';s=`${pl(g.n,'objectif')} ${g.n>1?'faits':'fait'}, +${g.gain} XP${g.st==='ok'?pi:''}.${isT?" Les objectifs en plus rapportent toujours de l'XP.":''}`;if(so&&so<M.length*FIN)s=`${pl(g.n,'objectif')} ${g.n>1?'faits':'fait'}, +${g.gain} XP${pi}. Ton parapente est prêt : valide ta prochaine journée pour t'envoler.`}
   else if(!g.need){t='Rien à valider';s='Aucun objectif prévu : tu restes où tu es.'}
   else if(isT){t=`Encore ${pl(g.miss,'objectif')} pour atteindre le jour\u00a0${g.av+1}`;s=g.off?'Joker posé : tu ne redescendras pas ce soir.':g.rest?"Jour de repos : tu ne redescendras pas si tu t'arrêtes là.":g.free?'Premier jour : rien à perdre ce soir, prends tes marques.':g.av&&g.av%FIN===0&&R.haut===g.av&&g.av<M.length*FIN?"Tu es au sommet et ton parapente est prêt. Valide ta journée pour t'envoler.":g.av>g.camp?`Sinon tu redescends ${camp(g.camp)} à minuit.`:`Tu es ${camp(g.camp)} : tu ne peux pas descendre plus bas.`}
   else{t=`${g.n} sur ${g.need} ${g.need>1?'objectifs':'objectif'}`;s=g.off?'Joker posé : tu es resté où tu étais.':g.rest?'Jour de repos : tu es resté où tu étais.':g.free?'Premier jour : rien de perdu.':`${g.av>g.pos?`Tu es redescendu ${camp(g.pos)}.`:`Tu es resté ${camp(g.pos)}.`} Coche ce que tu as oublié de valider.`}
@@ -286,10 +287,10 @@ function succes(){
     b('releve','Relevé',n=>fois('Tenir 7 jours après avoir craqué',n),som('releve'),[1,3,5],'champi','#ffd98a')]]]:[])];
 }
 /* les niveaux déjà obtenus, sous la forme « id:niveau » */
-const obtenus=()=>cfg&&R?succes().flatMap(g=>g[1]).flatMap(b=>Array.from({length:b.niv},(_,i)=>({id:`${b.id}:${i+1}`,nom:b.nom,niv:i+1,seul:b.seul,de:b.id}))):[],SUC='ascension.succes',vus=()=>{try{return JSON.parse(localStorage.getItem(SUC))||[]}catch{return[]}};
+let obR=null,obL=[];const obtenus=()=>{if(!cfg||!R)return[];if(obR!==R){obL=calculer();obR=R}return obL},calculer=()=>cfg&&R?succes().flatMap(g=>g[1]).flatMap(b=>Array.from({length:b.niv},(_,i)=>({id:`${b.id}:${i+1}`,nom:b.nom,niv:i+1,seul:b.seul,de:b.id}))):[],SUC='ascension.succes',vus=()=>{try{return JSON.parse(localStorage.getItem(SUC))||[]}catch{return[]}};
 function pastille(){const v=vus(),n=new Set(obtenus().filter(b=>!v.includes(b.id)).map(b=>b.de)).size;$('sN').hidden=!n;$('sN').textContent=n;$('sN').setAttribute('aria-label',n>1?`${n} nouveaux`:'1 nouveau')}
 const metal=b=>b.seul?METAL[2]:METAL[Math.min(Math.max(b.niv,1),METAL.length)-1];
-function medaille(b){const c=b.img[0]==='@'&&CAT[b.img.slice(1)],d=b.img==='#moi'?Grimpeur.marche(cfg.look):c?'':Route.dessin(b.img);
+function medaille(b){const c=b.img[0]==='@'&&CAT[b.img.slice(1)],d=b.img==='#moi'?Grimpeur.marche({...porte(cfg.look),c:0}):c?'':Route.dessin(b.img);
   return`<span class="med${b.ok?'':' non'}" style="--f:${c?c[1]:b.fond};--m:${metal(b)[1]}"><span>${c?`<svg viewBox="-6 -6 36 36" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${c[2]}</svg>`:`<svg class="de"><g>${d}</g></svg>`}</span>${b.ok&&!b.seul?`<i class="num">${b.niv}</i>`:''}</span>`}
 const cadres=ou=>ou.querySelectorAll('.de').forEach(x=>{const r=x.firstChild.getBBox(),c=Math.max(r.width,r.height)*1.42;x.setAttribute('viewBox',`${r.x+r.width/2-c/2} ${r.y+r.height/2-c/2} ${c} ${c}`)});
 /* au-delà de « flou », un palier parle d'une montagne pas encore découverte */
@@ -307,6 +308,43 @@ $('suL').onclick=e=>{const k=e.target.closest('button')?.dataset.s,b=k&&succes()
   $('suF').innerHTML=`${medaille(b)}<h2 id="suN" tabindex="-1" autofocus>${b.nom}</h2><p class="mute">${b.seul?(b.ok?'Succès obtenu':'Pas encore obtenu'):b.ok?`Médaille ${/^[AÉEIOU]/.test(metal(b)[0])?"d'":'de '}${metal(b)[0].toLowerCase()}`:'Pas encore de médaille'}${b.but>1?` · tu en es à ${nf(b.a)}`:''}</p><ol>${b.pal.slice(0,total(b)).map((p,i)=>`<li class="${i<b.niv?'ok':''}"><i style="--m:${b.seul?METAL[2][1]:METAL[Math.min(i,METAL.length-1)][1]}">${i<b.niv?'<svg viewBox="0 0 24 24"><path d="M5 12.5l5 5L19.5 7"/></svg>':b.seul?'':i+1}</i><span>${b.quoi(p)}</span></li>`).join('')}</ol>`;
   $('dSc').showModal();$('dSc').scrollTop=0;cadres($('suF'))};
 $('suX').onclick=()=>$('dSc').close();
+/* ---- la boutique : les pièces sont recalculées depuis le journal, seuls les achats sont enregistrés (cfg.achats) ---- */
+const PIECE=$('bourse').querySelector('svg').outerHTML,gagne=()=>{const g=Boutique.GAINS;return R.valid*g.jour+Math.floor(R.haut/10)*g.camp+Math.floor(R.haut/FIN)*g.sommet+obtenus().length*g.medaille};
+const solde=()=>cfg&&R?Math.max(0,gagne()-Object.values(cfg.achats||{}).reduce((a,p)=>a+p,0)):0;
+function possede(a){return!a||joue()&&!!R&&(a.prix?!!cfg.achats&&a.id in cfg.achats:obtenus().some(b=>b.id===a.med))}
+/* la tenue, sans ce qui n'appartient pas au joueur */
+function porte(o){const t=Grimpeur.lire(o);for(const k in t)if(!possede(Boutique.article(k,t[k])))t[k]=0;return t}
+const secret=a=>!possede(a)&&R.haut<a.des,met=(a,o)=>({...o,[a.k]:a.v});
+function vitrine(a,o){ /* l'article seul pour la liste (sans o), ou essayé sur le grimpeur */
+  const t=met(a,o||{...porte(cfg.look),c:0});
+  if(a.k==='c'&&!o)return`<svg class="de"><g>${Grimpeur.ami(a.v)}</g></svg>`;
+  if(a.k==='t'){const b=Route.bout(a.v,o?134:118);return`<svg viewBox="${o?'0 -22 150 88':'0 8 118 60'}" preserveAspectRatio="xMidYMid slice">${b.dessin}${o?`<g transform="translate(${b.fin.x} ${b.fin.y+2}) scale(.95)">${Grimpeur.marche(t)}</g>`:''}</svg>`}
+  if(a.k==='w')return`<svg viewBox="${a.v===4?'-105 -194 210 206':o?'-105 -176 210 190':'-100 -172 200 120'}">${envol.image(a.v,o?Grimpeur.vol(t):'')}</svg>`;
+  if(a.k==='k'&&!o)return`<svg viewBox="-17 -56 36 32">${Grimpeur.tete(t)}</svg>`;
+  return pantin(t);
+}
+function drawBou(){
+  const s=solde(),g=Boutique.GAINS,ici=porte(cfg.look);$('boT').innerHTML=`${PIECE}<b class="num">${nf(s)}</b> ${s>1?'pièces':'pièce'}`;
+  $('boG').innerHTML=[['Journée réussie',g.jour],['Nouveau camp',g.camp],['Nouvelle médaille',g.medaille],['Sommet',g.sommet]].map(([n,p])=>`<li><b class="num">+${p}</b> ${n}</li>`).join('');
+  $('boL').innerHTML=Boutique.RAYONS.map(r=>`<h3>${r.nom}</h3>${r.quoi?`<p class="mute">${r.quoi}</p>`:''}<ul class="rayon">${r.l.map(a=>{const x=secret(a),o=possede(a),m=o&&ici[a.k]===a.v;
+    return`<li><button type="button" data-a="${a.id}" class="${m?'mis':''}" ${x?'disabled':''}><span class="vi vi-${a.k}">${x?'<i>?</i>':vitrine(a)}</span><b>${x?'Objet secret':a.nom}</b><span class="px${o?' eu':''}">${x?'À découvrir plus haut':m?'Équipé':o?'À toi':a.prix?`${PIECE}<span class="num">${nf(a.prix)}</span>`:'À gagner'}</span></button></li>`}).join('')}</ul>`).join('');
+  cadres($('boL'));
+}
+let rayon=null;
+function fiche(a){
+  const o=possede(a),s=solde(),m=o&&porte(cfg.look)[a.k]===a.v,y=$('bqY');rayon=a;
+  $('bqV').className='vi-'+a.k;$('bqV').innerHTML=vitrine(a,porte(cfg.look));$('bqN').textContent=a.nom;$('bqT').textContent=a.texte;
+  $('bqP').innerHTML=o?(m?'Équipé en ce moment.':'Déjà à toi.'):a.prix?`${PIECE}<b class="num">${nf(a.prix)}</b> ${s<a.prix?`<span>Il te manque ${pl(a.prix-s,'pièce')}.</span>`:`<span>Il t'en restera ${nf(s-a.prix)}.</span>`}`:`Ne s'achète pas. ${a.quoi} pour l'obtenir.`;
+  y.textContent=m?'Retirer':o?'Équiper':'Acheter';y.className=m?'alt':'go';y.hidden=!o&&!a.prix;y.disabled=!o&&s<a.prix;
+}
+$('boL').onclick=e=>{const i=e.target.closest('button')?.dataset.a,a=i&&Boutique.TOUT.find(x=>x.id===i);if(a){fiche(a);$('dBo').showModal();$('dBo').scrollTop=0}};
+$('bqX').onclick=()=>$('dBo').close();
+$('bqY').onclick=()=>{
+  const a=rayon,o=possede(a),t=porte(cfg.look),m=o&&t[a.k]===a.v;if(!ok()||!o&&(!a.prix||solde()<a.prix))return $('dBo').close();
+  cfg={...cfg,look:m?{...t,[a.k]:0}:met(a,t),...(o?{}:{achats:{...cfg.achats,[a.id]:a.prix}})};$('dBo').close();save();draw();$('boL').querySelector(`[data-a=${a.id}]`).focus({preventScroll:true});toast(`${a.nom} : ${m?'retiré':o?'équipé':"c'est à toi !"}`);
+};
+$('bourse').onclick=()=>{$('nav').querySelector('[data-v=boutique]').click()};
+{const g=Boutique.GAINS;$('reP').textContent=`Une journée réussie rapporte ${g.jour} pièces, un nouveau camp ${g.camp}, une nouvelle médaille ${g.medaille} et un sommet ${g.sommet}. Elles servent dans la boutique, qui change seulement l'apparence. Elles ne s'achètent pas.`}
 const LIM={min:[1,15,1],jok:[0,10,1]},rule=()=>joue()?pick(cfg.rules,today):draft;
 function steps(){document.querySelectorAll('.step').forEach(e=>{const k=e.dataset.k;if(!e.firstChild){const n={min:'minimum par jour',jok:'jokers'}[k];e.innerHTML=`<button type="button" data-n="-1" aria-label="Diminuer : ${n}">−</button><output class="num"></output><button type="button" data-n="1" aria-label="Augmenter : ${n}">+</button>`}e.querySelector('output').textContent=rule()[k]??''})}
 function drawRest(){const r=rule().rest;document.querySelectorAll('.repos').forEach(e=>{if(!e.firstChild)e.innerHTML=WK.map((w,i)=>`<button type="button" data-i="${i}" aria-label="${WN[i]}">${w}</button>`).join('');[...e.children].forEach((b,i)=>b.setAttribute('aria-pressed',r.includes(i)))})}
@@ -317,12 +355,12 @@ let tt=0;
 function toast(t,undo){const e=$('toast'),b=e.lastElementChild;e.firstElementChild.textContent=t;b.hidden=!undo;b.onclick=()=>{e.classList.remove('on');undo()};e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),undo?5000:2600)}
 function setDay(d,v){const clean=v&&(v.off||Object.keys(v.done||{}).length||Object.keys(v.count||{}).length)?v:null;if(clean)days[d]=clean;else delete days[d];save();draw()}
 function mark(q,n){ /* n : nouvelle quantité, ou undefined pour cocher / décocher */
-  if(!ok())return;const d=cur,old=days[d],D={...old,done:{...old?.done},count:{...old?.count}},was=!!D.done[q.id],l=R.l,p=R.pos,eus=obtenus().map(b=>b.id);
+  if(!ok())return;const d=cur,old=days[d],D={...old,done:{...old?.done},count:{...old?.count}},was=!!D.done[q.id],l=R.l,p=R.pos,va=R.valid,eus=obtenus().map(b=>b.id);
   if(n===undefined&&was){delete D.done[q.id];delete D.count[q.id]}
   else{if(n!==undefined)D.count[q.id]=n;if(n===undefined||n>=q.goal){D.done[q.id]={xp:q.xp,n:q.name,c:q.cat};if(q.goal)D.count[q.id]=Math.max(q.goal,n||0)}}
   setDay(d,D);const now=!!D.done[q.id],back=()=>setDay(d,old);
   const neufs=now&&!was?obtenus().filter(b=>!eus.includes(b.id)):[];
-  if(now&&!was)toast(neufs.length>1?`${neufs.length} médailles gagnées !`:neufs.length?`Médaille : ${neufs.at(-1).nom}${neufs.at(-1).seul?'':`, niveau ${neufs.at(-1).niv}`}`:R.pos>p&&R.pos%FIN===0?'Sommet atteint !':R.pos>p&&R.pos%10===0?`Camp ${R.pos} atteint !`:R.l>l?`Niveau ${R.l} atteint !`:`+${q.xp} XP`,back);else if(was&&!now)toast(`Décoché, −${q.xp} XP`,back);
+  if(now&&!was)toast(neufs.length>1?`${neufs.length} médailles gagnées !`:neufs.length?`Médaille : ${neufs.at(-1).nom}${neufs.at(-1).seul?'':`, niveau ${neufs.at(-1).niv}`}`:R.pos>p&&R.pos%FIN===0?'Sommet atteint !':R.pos>p&&R.pos%10===0?`Camp ${R.pos} atteint !`:R.l>l?`Niveau ${R.l} atteint !`:R.valid>va?`Journée réussie : +${Boutique.GAINS.jour} pièces`:`+${q.xp} XP`,back);else if(was&&!now)toast(`Décoché, −${q.xp} XP`,back);
 }
 $('list').onclick=e=>{const b=e.target.closest('button'),q=b&&quests.find(x=>x.id===b.closest('li').dataset.id);if(!q)return;if(b.className==='ck')mark(q);else if(b.className==='plus')mark(q,((days[cur]?.count||{})[q.id]||0)+(q.step||1));else edit(q)};
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(b){tabJ=b.dataset.c;b.focus();draw()}};
@@ -374,20 +412,21 @@ function config(){
   const l=pool.filter((_,k)=>chosen.has(k)).map(p=>reglage(p).name);$('cR').innerHTML=l.map(x=>`<li>${esc(x)}</li>`).join('');
 }
 /* ---- la garde-robe : la même pour la configuration et pour les règles ---- */
-const ONG=[['Tête',[['k','Sur la tête',1],['kc','Couleur']]],['Cheveux',[['h','Coiffure',1],['hc','Couleur']]],['Visage',[['p','Peau'],['a','Détail',1]]],['Tenue',[['v','Veste'],['b','Pantalon'],['s','Sac']]]];
+const ONG=[['Tête',[['k','Sur la tête',1],['kc','Couleur']]],['Cheveux',[['h','Coiffure',1],['hc','Couleur']]],['Visage',[['p','Peau'],['a','Détail',1]]],['Tenue',[['v','Veste'],['b','Pantalon'],['s','Sac'],['o','Habit',2],['g','Sac spécial',2],['r','Bâton',2]]]];
 let ongl=0;
-const pantin=o=>`<svg viewBox="-27 -54 68 60" aria-hidden="true">${Grimpeur.marche(o)}</svg>`;
+const pantin=o=>`<svg viewBox="${o.c?'-56 -55 96 61':'-27 -55 68 61'}" aria-hidden="true">${Grimpeur.marche(o)}</svg>`;
 function garderobe(ou){if($('look').parentNode!==ou)ou.append($('look'));dessiner()}
 function dessiner(){
   $('lkP').innerHTML=pantin(tenue);$('lkO').innerHTML=ONG.map(([n],i)=>`<button type="button" data-i="${i}" aria-pressed="${i===ongl}">${n}</button>`).join('');
   $('lkL').innerHTML=ONG[ongl][1].map(([k,titre,dessin])=>{
-    if(k==='kc'&&!tenue.k&&tenue.a!==3||k==='hc'&&!tenue.h&&tenue.a!==2)return'';
-    return`<h3>${k==='kc'&&!tenue.k?"Couleur de l'écharpe":k==='hc'&&!tenue.h?'Couleur de la barbe':titre}</h3><div class="${dessin?'mod'+(Grimpeur.LISTES[k].length===4?' deux':''):'cou'}" role="group" aria-label="${titre}">${Grimpeur.LISTES[k].map((x,i)=>dessin?`<button type="button" data-k="${k}" data-v="${i}" aria-pressed="${tenue[k]===i}"><svg viewBox="-15 -52 32 27" aria-hidden="true">${Grimpeur.tete({...tenue,...(k==='h'?{k:0}:{}),[k]:i})}</svg>${x}</button>`:`<button type="button" data-k="${k}" data-v="${i}" aria-pressed="${tenue[k]===i}" aria-label="${x[0]}" title="${x[0]}" style="--c:${x[1]}"></button>`).join('')}</div>`}).join('');
+    const teint=tenue.k>0&&tenue.k<Grimpeur.LIBRE.k;if(k==='kc'&&!teint&&tenue.a!==3||k==='hc'&&!tenue.h&&tenue.a!==2)return'';
+    const l=Grimpeur.LISTES[k].map((x,i)=>[x,i]).filter(([,i])=>possede(Boutique.article(k,i)));if(dessin===2&&l.length<2)return'';
+    return`<h3>${k==='kc'&&!teint?"Couleur de l'écharpe":k==='hc'&&!tenue.h?'Couleur de la barbe':titre}</h3><div class="${dessin?'mod'+(l.length===4||l.length===2?' deux':''):'cou'}" role="group" aria-label="${titre}">${l.map(([x,i])=>dessin?`<button type="button" data-k="${k}" data-v="${i}" aria-pressed="${tenue[k]===i}">${dessin===2?pantin({...tenue,c:0,[k]:i}):`<svg viewBox="-15 -54 32 29" aria-hidden="true">${Grimpeur.tete({...tenue,...(k==='h'?{k:0}:{}),[k]:i})}</svg>`}${x}</button>`:`<button type="button" data-k="${k}" data-v="${i}" aria-pressed="${tenue[k]===i}" aria-label="${x[0]}" title="${x[0]}" style="--c:${x[1]}"></button>`).join('')}</div>`}).join('');
 }
 $('lkO').onclick=e=>{const b=e.target.closest('button');if(b){ongl=+b.dataset.i;dessiner();$('lkO').children[ongl].focus()}};
 $('lkL').onclick=e=>{const b=e.target.closest('button');if(!b)return;const{k,v}=b.dataset;tenue={...tenue,[k]:+v};dessiner();$('lkL').querySelector(`[data-k="${k}"][data-v="${v}"]`).focus({preventScroll:true})};
-$('lkH').onclick=()=>{tenue=Grimpeur.hasard();dessiner()};
-$('mien').onclick=()=>{if(!ok())return;tenue=Grimpeur.lire(cfg.look);garderobe($('lkD'));$('dLk').showModal();$('dLk').scrollTop=0};
+$('lkH').onclick=()=>{tenue={...tenue,...Grimpeur.hasard()};dessiner()};
+$('mien').onclick=()=>{if(!ok())return;tenue=porte(cfg.look);garderobe($('lkD'));$('dLk').showModal();$('dLk').scrollTop=0};
 $('lkN').onclick=()=>$('dLk').close();$('lkY').onclick=()=>{$('dLk').close();if(!ok())return;cfg={...cfg,look:tenue};save();draw();toast('Grimpeur mis à jour')};
 {const{G,E,S}=Route.outils,h=G(0,0,1.9,Grimpeur.marche());
 $('cI').innerHTML=`<svg viewBox="-170 -152 340 176" preserveAspectRatio="xMidYMax meet">${E(0,16,330,34,'#f0a92e')+G(-104,0,1.5,E(4,1,32,6,'#2a1230','opacity=".16"')+S.tente())+G(100,0,1.7,E(8,0,14,3.4,'#2a1230','opacity=".16"')+S.drapeau())+h}</svg>`}

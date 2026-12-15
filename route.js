@@ -1,7 +1,7 @@
 /* La route : une montagne vue de dessus, de la prairie (jour 0) au sommet (jour 120).
    Une zone fait dix jours. B : les quatre décors, trois zones chacun. ZONES : ce qu'on pose dans chaque zone.
    Une position se donne en jours (j) ou en altitude (a, en px depuis le bas). Lumière à gauche, ombre à droite. */
-window.vRoute='3.5';
+window.vRoute='4.0';
 const Route=(()=>{
 const P=(d,f,x='')=>`<path d="${d}" fill="${f}" ${x}/>`,C=(x,y,r,f,o='')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${o}/>`,L=(d,s,w,x='')=>`<path d="${d}" fill="none" stroke="${s}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${x}/>`;
 const G=(x,y,s,c)=>`<g transform="translate(${x} ${y}) scale(${s})">${c}</g>`,E=(x,y,a,b,f,o='')=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${f}" ${o}/>`;
@@ -113,7 +113,26 @@ function sol(Y,A,B_,dx,dy){const g=[],d=[];for(let a=A;a<=B_;a+=10){const w=demi
    som : ciel (haut, horizon), sol (astre, halo), mer, nu (nuage et ses ombres), are (flancs), pic (sommets au loin), v (nuages sur la montagne), ombre (silhouette de la montagne suivante) */
 const M=[{nom:'La montagne enneigée',court:'Neige',B,Z:ZONES,meteo:['neige',j=>(j-78)/30],som:{ciel:['#3f8fd8','#d5ecfb'],sol:['#ffe27a','#fff3b8'],mer:'#b5d2ef',nu:['#ffffff','#cfe0f5','#dbe8f8','#c6d9f0'],are:['#5f7ea6','#84a1c4','#b4cbe2'],pic:()=>S.piton('#9db9d8','#7c9cc4','#fff'),v:['#ffffff','#dbe7f7'],ombre:'#8fb4dc'}}];
 /* la voile du parapente, posée au sol en attendant l'envol */
-const voileSol=()=>'<g class="voile-sol">'+P('M-46,8C-50,-14 -22,-26 0,-26C22,-26 50,-14 46,8C32,-4 -32,-4 -46,8Z','#cf3519')+P('M-29,-1C-32,-14 -24,-21 -17,-24C-12,-14 -13,-6 -15,-2.5ZM29,-1C32,-14 24,-21 17,-24C12,-14 13,-6 15,-2.5Z','#ffc52e')+P('M-6,-3C-8,-14 -5,-22 -3,-26H3C5,-22 8,-14 6,-3Z','#fff')+L('M-44,7L-5,24M-15,-2L-3,24M15,-2L3,24M44,7L5,24','#2a1230',1.1,'opacity=".55"')+'</g>';
+/* TOILE : couleurs de la voile posée, pour chaque voile de la boutique (côtés, milieu, centre) ; TRACE : le trait derrière le grimpeur */
+const TOILE=[['#cf3519','#ffc52e','#fff'],['#e0324a','#ffc52e','#2f8fe0'],['#1f2a6b','#3f51c0','#ffe36a'],['#2a1230','#e2452c','#ffc52e'],['#e2452c','#ffe9c9','#2f8fe0']];
+const voileSol=(n=0)=>{const[a,b,c]=TOILE[n];return'<g class="voile-sol">'+P('M-46,8C-50,-14 -22,-26 0,-26C22,-26 50,-14 46,8C32,-4 -32,-4 -46,8Z',a)+P('M-29,-1C-32,-14 -24,-21 -17,-24C-12,-14 -13,-6 -15,-2.5ZM29,-1C32,-14 24,-21 17,-24C12,-14 13,-6 15,-2.5Z',b)+P('M-6,-3C-8,-14 -5,-22 -3,-26H3C5,-22 8,-14 6,-3Z',c)+L('M-44,7L-5,24M-15,-2L-3,24M15,-2L3,24M44,7L5,24','#2a1230',1.1,'opacity=".55"')+'</g>'};
+/* le trait, le long d'une suite de points {x,y,u,v} où (u,v) est la direction de côté, de longueur 1 ; x : attributs en plus */
+const ETOILE='M0,-5.2L1.5,-1.7L5.2,-1.5L2.3,.9L3.3,4.5L0,2.4L-3.3,4.5L-2.3,.9L-5.2,-1.5L-1.5,-1.7Z';
+const SIGNE=[null,n=>P(ETOILE,n%3?'#ffe36a':'#fff','stroke="#2a1f6b" stroke-width="1.6" stroke-linejoin="round" paint-order="stroke"'),
+  n=>{const c=['#ff7aa8','#ffffff','#ffc52e','#c48bff'][n%4];return[0,1,2,3,4].map(i=>{const a=i*1.2566-1.57;return C((3.1*Math.cos(a)).toFixed(1),(3.1*Math.sin(a)).toFixed(1),2.7,c,'stroke="#235c34" stroke-width="1.4" paint-order="stroke"')}).join('')+[0,1,2,3,4].map(i=>{const a=i*1.2566-1.57;return C((3.1*Math.cos(a)).toFixed(1),(3.1*Math.sin(a)).toFixed(1),2.6,c)}).join('')+C(0,0,2.1,c==='#ffc52e'?'#e2452c':'#ffb02e')},
+  ()=>C(0,0,6.6,'#1f5f9c')+L('M0,-5V5M-4.3,-2.5L4.3,2.5M-4.3,2.5L4.3,-2.5M-1.6,-4.4L0,-3L1.6,-4.4M-1.6,4.4L0,3L1.6,4.4','#fff',1.4),null];
+function trait(n,q,x,bord){
+  const d=k=>'M'+q.map(p=>`${(p.x+p.u*k).toFixed(1)},${(p.y+p.v*k).toFixed(1)}`).join('L'),t=(k,c,w,cap='round')=>`<path class="fait" d="${d(k)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="${cap}" stroke-linejoin="round" ${x}/>`;
+  if(n===4)return t(0,'#2a1230',18,'butt')+['#e0324a','#ff8a1f','#ffd92e','#2fb36a','#2f8fe0','#8b55d6'].map((c,i)=>t((i-2.5)*2.6,c,2.9)).join('');
+  const[a,b]=[[bord,'#ffc52e'],['#2a1f6b','#6d5ce8'],['#235c34','#6cc24a'],['#1f5f9c','#d9f2ff']][n];return t(0,a,10)+t(0,b,6.5);
+}
+/* un petit bout de chemin, pour la boutique */
+function bout(n,w=150){const q=[],f=x=>({x,y:38+13*Math.sin(x/21)});for(let x=-8;x<=w*.8;x+=3){const p=f(x),a=f(x+.5),l=Math.hypot(a.x-p.x,a.y-p.y);q.push({...p,u:-(a.y-p.y)/l,v:(a.x-p.x)/l})}
+  const d='M'+q.concat(Array.from({length:30},(_,i)=>f(w*.8+3+i*3))).map(p=>`${p.x.toFixed(1)},${p.y.toFixed(1)}`).join('L'),s=(k,c)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${k}" stroke-linecap="round"/>`,S=SIGNE[n];
+  return{dessin:s(33,'#a9763f')+s(26,'#e9cf9c')+trait(n,q,'',mix('#e9cf9c','#2a1230',.3))+(S?[10,34,58,82,104].filter(x=>x<w*.78).map((x,i)=>G(x,(f(x).y+(i%2?5:-5)).toFixed(1),1.15,S(i))).join(''):''),fin:f(w*.8)}}
+let TR_=0,VO_=0;
+/* change le trait et la voile ; renvoie vrai s'il faut redessiner */
+function style(t,v){if(t===TR_&&v===VO_)return false;TR_=t;VO_=v;MEMO.clear();return true}
 
 /* une zone : altitudes de i*ZH à (i+1)*ZH ; la dernière, plus courte, est le sommet */
 /* les derniers décors sont gardés en mémoire : revenir en arrière ou préparer le suivant ne coûte rien */
@@ -152,7 +171,9 @@ function dessiner(i,vaste,m){
   o+=tr(35,'#1c2a30','opacity=".14" transform="translate(3 5)"')+tr(33,av?`url(#bo${ID})`:b.bo)+tr(26,av?`url(#ch${ID})`:b.ch);
   o+=ponts+`<path d="${c}" fill="none" stroke="${mix(b.bo,'#ffffff',.12)}" stroke-width="4" stroke-linecap="round" stroke-dasharray="9 13" stroke-dashoffset="${(long(j0)%22).toFixed(1)}"/>`;
   /* ce qui change quand on avance est dessiné à part : le décor, lui, n'est jamais redessiné */
-  let dessus=`<path class="fait" data-j="${j0}" d="${c}" fill="none" stroke="${mix(b.ch,'#2a1230',.3)}" stroke-width="10" stroke-linecap="round" stroke-dasharray="0 99999"/><path class="fait" data-j="${j0}" d="${c}" fill="none" stroke="#ffc52e" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="0 99999"/>`;
+  const bord=[];for(let n=0;n<=N;n++){const j=j0+(j1-j0)*n/N,q=chemin(j),p=chemin(j-.01),s=chemin(j+.01),dx=s.x-p.x,dy=p.a-s.a,l=Math.hypot(dx,dy);bord.push({x:q.x,y:Y(q.a),u:-dy/l,v:dx/l})}
+  let dessus=trait(TR_,bord,`data-j="${j0}" pathLength="${(long(j1)-long(j0)).toFixed(2)}" stroke-dasharray="0 99999"`,mix(b.ch,'#2a1230',.3));
+  if(SIGNE[TR_]&&!som)for(let n=0;n<30;n++){const j=i*10+n/3+1/6;if(j>=FIN)break;const p=bord[Math.round((j-j0)/(j1-j0)*N)],k=n%2?5:-5;dessus+=`<g class="sg" data-j="${j.toFixed(2)}" transform="translate(${(p.x+p.u*k).toFixed(1)} ${(p.y+p.v*k).toFixed(1)}) scale(1.45)">${SIGNE[TR_](n)}</g>`}
   /* ce qu'on pose, sans toucher le chemin, les étapes ni le relief */
   const jour=[];for(let j=i*10;j<=i*10+9&&j<=FIN;j++)jour.push(j);
   for(let j=Math.max(0,i*10-1);j<=Math.min(FIN,i*10+11);j+=.06){const q=chemin(j);obst.push([q.x,Y(q.a),19])}
@@ -169,7 +190,7 @@ function dessiner(i,vaste,m){
   const tentes=jour.filter(j=>j&&j%10===0&&j<FIN).map(j=>{const q=chemin(j),e=d=>{let m=999;for(let u=-.4;u<.8;u+=.1){const p=chemin(j+u);if(p.a-q.a>-20&&p.a-q.a<70)m=Math.min(m,Math.abs(p.x-q.x-d))}return m};return{x:q.x+(e(-50)>e(50)?-50:50),y:Y(q.a)+(e(-50)>30||e(50)>30?-8:4)}});
   for(const p of pose)o+=(PLAT.test(p.n)?'':E((p.x+p.R*.3).toFixed(1),p.y.toFixed(1),(p.R*.95).toFixed(1),(p.R*.3).toFixed(1),'#16262c','opacity=".2"'))+G(p.x.toFixed(1),p.y.toFixed(1),p.s.toFixed(2),sp(p.n));
   for(const t of tentes)o+=G(t.x,t.y,.95,E(4,1,32,7,'#16262c','opacity=".22"')+S.tente());
-  if(som)o+=(sm.decor?sm.decor(Y,SOM):'')+G(chemin(FIN).x-2,Y(SOM+47),.92,voileSol())+G(chemin(FIN).x+50,Y(SOM+14),1.25,E(4,0,9,3,'#16262c','opacity=".25"')+S.drapeau());
+  if(som)o+=(sm.decor?sm.decor(Y,SOM):'')+G(chemin(FIN).x-2,Y(SOM+47),.92,voileSol(VO_))+G(chemin(FIN).x+50,Y(SOM+14),1.25,E(4,0,9,3,'#16262c','opacity=".25"')+S.drapeau());
   /* les étapes */
   for(const j of jour){const q=chemin(j),y=Y(q.a),k=j%10===0,t=j===FIN?'Sommet':j?(k?'Camp ':'Jour ')+(j+m*FIN):m?'Atterrissage':'Départ',l=k?(!j&&m?98:j+m*FIN>=100?82:74):j+m*FIN>=100?62:54;
     dessus+=`<g class="et" data-j="${j}"><circle cx="${q.x}" cy="${y+3}" r="${k?16:13}" fill="#16262c" opacity=".25"/><circle class="o" cx="${q.x}" cy="${y}" r="${k?15:12}" fill="#fff" stroke="#2a1230" stroke-width="3"/><path d="M${q.x-5},${y}l4,4l7,-8" fill="none" stroke="#2a1230" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g><g font-family="Lilita One,Impact,sans-serif"><rect x="${q.x-l/2}" y="${y+18}" width="${l}" height="19" rx="9.5" fill="${k?'#ffc52e':'#2a1230'}" fill-opacity="${k?1:.86}"/><text x="${q.x}" y="${y+32}" font-size="13" text-anchor="middle" fill="${k?'#2a1230':'#fff'}">${t}</text></g>`}
@@ -190,5 +211,5 @@ const marcheur=`<svg id="hiker" viewBox="-50 -75 100 90" aria-hidden="true"><g><
     </g></g></svg>`;
 /* place un décor pile sur les pixels de l'écran : sinon un trait fin apparaît entre deux décors. k : taille d'une unité */
 const caler=(i,k)=>{const d=globalThis.devicePixelRatio||1,r=v=>Math.round(v*d)/d,bas=r(i*ZH*k);return`bottom:${bas}px;height:${r((i===12?HT:(i+1)*ZH)*k)-bas}px`},hauteur=k=>{const d=globalThis.devicePixelRatio||1;return Math.round(HT*k*d)/d};
-return{zone,caler,hauteur,chemin,long,PAS,ZH,HT,FIN,NZ:13,haut:i=>i===12?HS:ZH,marcheur,nom:(j,m=0)=>M[m].B[Math.min(3,Math.floor(j/30))].n,dessin:sp,M,outils:{P,C,L,G,E,S,V,TAILLE,mix}};
+return{zone,style,bout,caler,hauteur,chemin,long,PAS,ZH,HT,FIN,NZ:13,haut:i=>i===12?HS:ZH,marcheur,nom:(j,m=0)=>M[m].B[Math.min(3,Math.floor(j/30))].n,dessin:sp,M,outils:{P,C,L,G,E,S,V,TAILLE,mix}};
 })();
