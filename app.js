@@ -1,5 +1,5 @@
 'use strict';
-window.vApp='4.3';
+window.vApp='4.4';
 {
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const CAT={corps:['Sport','#cf3519','<path d="M3 9v6M6.5 6.5v11M17.5 6.5v11M21 9v6M6.5 12h11"/>'],projet:['Travail','#2462c7','<path d="M4 20h16M6 16V9M11 16V4M16 16v-9"/>'],esprit:['Esprit','#7a3fb8','<path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1c3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14"/>'],vie:['Quotidien','#15795a','<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>'],addict:['Addiction','#b04a12','<path d="M10 14.500l-2.500 2.500a3.500 3.500 0 0 1-5-5l3-3M14 9.500l2.500-2.500a3.500 3.500 0 0 1 5 5l-3 3M8 3.500v2.500M3.500 8h2.500M16 20.500v-2.500M20.500 16h-2.500"/>']};
@@ -352,6 +352,48 @@ $('chX').onclick=()=>$('dCh').close();
 $('chZ').onclick=()=>{const C=lireC();ecrireC(null);$('dCh').close();veille();drawDay();if(C)toast('Chrono arrêté',()=>{ecrireC({...C,acc:fait(C),t0:C.t0?Date.now():0});veille();drawDay()})};
 $('dCh').onclose=()=>{eveil(false);if(view==='jour')drawDay()};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){battreC();if($('dCh').open&&lireC()?.t0)eveil(true)}});
+/* ---- le petit tour, juste après la configuration (nouvelle partie ou remise à zéro), et depuis les règles.
+   Mettre ascension.tuto à « non » empêche seulement le tour automatique (utile pour les tests). ---- */
+const autoTour=()=>{try{return localStorage.getItem('ascension.tuto')!=='non'}catch{return true}};
+const TOUR=[
+ ['#hero','Ta route',()=>"Chaque journée réussie te fait monter d'une étape. Un camp t'attend tous les 10 jours : si tu rates une journée, tu y redescends."],
+ ['#gate','Ta journée',()=>"Ici, ce qu'il te reste à faire pour avancer aujourd'hui. Le premier jour, tu ne risques rien."],
+ ['#list li','Tes objectifs',()=>`Touche un objectif pour le cocher et gagner de l'XP.${document.querySelector('#list .chr:not([hidden])')?' Le bouton ▶ lance un chrono.':''} Les trois points servent à le modifier.`],
+ ['#adds','Ce que tu arrêtes',()=>"Le compteur avance tout seul chaque jour où tu tiens. Si l'envie monte, touche « J'ai envie de craquer »."],
+ ['#bourse','Tes pièces',()=>'Tu en gagnes en jouant. Dépense-les dans la boutique pour habiller ton grimpeur.'],
+ ['#camp','Ton camp',()=>"Installe ton abri et décore-le : il t'attend à chaque camp de la route."],
+ ['#nav','Le menu',()=>'Journal : ton calendrier et ton bilan de la semaine. Succès : tes médailles. Règles : ton grimpeur, tes jours de repos et ta sauvegarde. Ce petit tour se revoit dans Règles.']];
+let tour=[],tN=0;
+const vu_=e=>!!e&&e.getClientRects().length>0&&!e.closest('[hidden]');
+function tuto(){
+  if(!joue()||document.querySelector('dialog[open]'))return;
+  if(grand())deplier(false);view='jour';cur=today;tabJ='';draw();
+  tour=TOUR.filter(([s])=>vu_(document.querySelector(s)));tN=0;if(!tour.length)return;
+  $('dTu').showModal();etapeTu();
+}
+function etapeTu(){
+  const[s,t,p]=tour[tN],e=document.querySelector(s);
+  $('tuN').innerHTML=tour.map((_,i)=>`<i class="${i===tN?'on':''}"></i>`).join('');$('tuN').setAttribute('aria-label',`Étape ${tN+1} sur ${tour.length}`);
+  $('tuT').textContent=t;$('tuP').textContent=p();$('tuS').textContent=tN===tour.length-1?"C'est parti !":'Suivant';$('tuX').hidden=tN===tour.length-1;
+  if(e.closest('#hero'))scrollTo({top:0});else if(!e.closest('nav')||innerWidth>=900)e.scrollIntoView({block:'center'});
+  requestAnimationFrame(()=>requestAnimationFrame(placerTu));$('tuS').focus({preventScroll:true});
+}
+/* la zone éclairée suit la cible, la bulle se met dessous, dessus ou à côté, là où il y a la place */
+function placerTu(){
+  if(!$('dTu').open)return;const e=document.querySelector(tour[tN][0]);if(!e)return;
+  const r=e.getBoundingClientRect(),W=innerWidth,H=innerHeight,m=6,x=Math.max(4,r.left-m),y=Math.max(4,r.top-m),x2=Math.min(W-4,r.right+m),y2=Math.min(H-4,r.bottom+m),f=$('tuF'),b=$('tuB');
+  f.style.cssText=`left:${x}px;top:${y}px;width:${x2-x}px;height:${y2-y}px;border-radius:${Math.min(18,(y2-y)/2)}px`;
+  const bw=b.offsetWidth,bh=b.offsetHeight,g=14,mil=(a,v,c)=>Math.max(a,Math.min(c,v));let L=mil(12,(x+x2)/2-bw/2,W-bw-12),T;
+  if(H-y2>=bh+g+8)T=y2+g;else if(y>=bh+g+8)T=y-g-bh;
+  else if(W-x2>=bw+g+8){L=x2+g;T=mil(12,(y+y2)/2-bh/2,H-bh-12)}else if(x>=bw+g+8){L=x-g-bw;T=mil(12,(y+y2)/2-bh/2,H-bh-12)}
+  else T=mil(12,y2-bh-16,H-bh-12);
+  b.style.left=L+'px';b.style.top=T+'px';
+}
+$('tuS').onclick=()=>{if(++tN>=tour.length)return $('dTu').close();etapeTu()};$('tuX').onclick=()=>$('dTu').close();
+$('dTu').onkeydown=e=>{if(e.key==='ArrowRight')$('tuS').click();if(e.key==='ArrowLeft'&&tN){tN--;etapeTu()}};
+$('dTu').onclose=()=>{scrollTo({top:0});document.querySelector('main').scrollTop=0};
+addEventListener('resize',()=>{if($('dTu').open)placerTu()});
+$('tuR').onclick=()=>tuto();
 function drawLog(){
   $('stats').innerHTML=[[R.run,R.run>1?"jours d'affilée":"jour d'affilée"],[R.rec,'record de série'],[R.valid,R.valid>1?'jours validés':'jour validé'],[R.haut,'jour le plus haut']].map(([n,t])=>`<div><b class="num">${nf(n)}</b><span class="mute">${t}</span></div>`).join('');
   if(month<cfg.start.slice(0,7))month=cfg.start.slice(0,7);
@@ -597,7 +639,7 @@ $('begin').onclick=()=>{
   picking='';
   if(mode==='keep')save();
   else{cfg={gid:cfg?.gid||uid(),gen:cfg?cfg.gen+1:0,start:today,look:tenue,rules:[{pen:20,...regle,from:today}]};save()}
-  view='jour';cur=today;draw();up();if(mode)toast('Objectifs mis à jour');
+  view='jour';cur=today;draw();up();if(mode)toast('Objectifs mis à jour');else if(autoTour())setTimeout(tuto,700);
 };
 $('back').onclick=()=>{if(etape>(picking?2:0))return passer(etape-1);picking='';draw();up()};
 const up=()=>{document.querySelector('main').scrollTop=0;scrollTo({top:0})};
