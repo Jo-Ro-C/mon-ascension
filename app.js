@@ -1,5 +1,5 @@
 'use strict';
-window.vApp='3.4';
+window.vApp='3.5';
 {
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const CAT={corps:['Sport','#cf3519','<path d="M3 9v6M6.5 6.5v11M17.5 6.5v11M21 9v6M6.5 12h11"/>'],projet:['Travail','#2462c7','<path d="M4 20h16M6 16V9M11 16V4M16 16v-9"/>'],esprit:['Esprit','#7a3fb8','<path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1c3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14"/>'],vie:['Quotidien','#15795a','<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>'],addict:['Addiction','#b04a12','<path d="M10 14.500l-2.500 2.500a3.500 3.500 0 0 1-5-5l3-3M14 9.500l2.500-2.500a3.500 3.500 0 0 1 5 5l-3 3M8 3.500v2.500M3.500 8h2.500M16 20.500v-2.500M20.500 16h-2.500"/>']};
@@ -19,11 +19,11 @@ let today=iso(new Date()),view='jour',cur=today,month=today.slice(0,7),cfg=null,
 const active=(q,d)=>q.from<=d&&(!q.end||d<q.end),sch=(q,d)=>pick(q.sched,d);
 const planned=(q,d)=>!add_(q)&&active(q,d)&&d>=(q.plan||q.from)&&!sch(q,d).once&&sch(q,d).days.includes(wd(d));
 function compute(){ /* pos : jour atteint sur la route. Une journée validée fait monter d'une étape, une journée ratée ramène au dernier camp */
-  let xp=0,run=0,rec=0,valid=0,pos=0,haut=0,av=0;const log={},par={},A=quests.filter(add_),T=Object.fromEntries(A.map(q=>[q.id,{s:0,rec:0,xp:0}]));
+  let xp=0,run=0,rec=0,valid=0,pos=0,haut=0,av=0;const log={},par={},A=quests.filter(add_),T=Object.fromEntries(A.map(q=>[q.id,{s:0,rec:0,xp:0,jours:0,bonus:0,releve:0,chute:false}]));
   for(let d=cfg.start,n=0;d<=today&&n<9000;d=add(d,1),n++){
     const D=days[d]||{},dn=Object.values(D.done||{}),r=pick(cfg.rules,d),gain=dn.reduce((a,e)=>a+e.xp,0);
     const need=Math.min(r.min,quests.filter(q=>planned(q,d)).length),miss=Math.max(0,need-dn.length),rest=r.rest.includes(wd(d)),free=rest||!!D.off||d===cfg.start;
-    let bon=0;for(const q of A){if(!active(q,d))continue;const e=T[q.id];if(D.count?.[q.id])e.s=0;else if(d<today){e.s++;e.rec=Math.max(e.rec,e.s);const x=q.xp+(e.s%q.goal?0:BONUS[q.goal]);e.xp+=x;bon+=x}}
+    let bon=0;for(const q of A){if(!active(q,d))continue;const e=T[q.id];if(D.count?.[q.id]){e.s=0;e.chute=true}else if(d<today){e.s++;e.jours++;e.rec=Math.max(e.rec,e.s);if(e.chute&&e.s===7){e.releve++;e.chute=false}if(e.s%q.goal===0)e.bonus++;const x=q.xp+(e.s%q.goal?0:BONUS[q.goal]);e.xp+=x;bon+=x}}
     xp+=gain+bon;av=pos;const camp=pos-pos%10;
     if(!miss&&dn.length){pos++;run++;valid++;rec=Math.max(rec,run);haut=Math.max(haut,pos);par[pos]=d}
     else if(d<today&&miss&&!free){pos=camp;run=0}
@@ -239,31 +239,74 @@ function drawLog(){
   $('cal').innerHTML=h;const mx=Math.max(1,...Object.values(sum));
   $('cats').innerHTML=Object.keys(CAT).filter(c=>c!=='addict'||quests.some(add_)).map(c=>`<div style="--c:${CAT[c][1]}"><span>${CAT[c][0]}</span><i style="width:${(sum[c]||0)/mx*100}%"></i><span class="num">${nf(sum[c]||0)} XP</span></div>`).join('');
 }
-/* ---- succès : tout est recalculé à partir du journal, rien n'est enregistré à part ---- */
+/* ---- succès : tout est recalculé à partir du journal, rien n'est enregistré à part ----
+   Un succès a un ou plusieurs niveaux (paliers). Pour en ajouter un, ajouter une ligne dans succes(). */
+const METAL=[['Bronze','#b8713a'],['Argent','#a9b6c6'],['Or','#f5b916'],['Émeraude','#1fa971'],['Saphir','#2f72e0'],['Rubis','#d8324a'],['Améthyste','#8b55d6'],['Diamant','#45c4dd']];
 function succes(){
-  const n={corps:0,projet:0,esprit:0,vie:0};let tous=0,best=0,quatre=0,plein=0,r=0,rate=false,retour=0;
-  for(const d in R.log){const g=R.log[d],D=(days[d]||{}).done||{},c=new Set();for(const i in D){n[D[i].c]=(n[D[i].c]||0)+1;tous++;c.add(D[i].c)}
-    best=Math.max(best,g.gain);if(c.size===4)quatre=1;const p=quests.filter(q=>planned(q,d));if(p.length>=3&&p.every(q=>D[q.id]))plein=1;
-    if(g.st==='ok'){r++;if(rate)retour=Math.max(retour,Math.min(3,r))}else if(g.st==='miss'){r=0;rate=true}}
-  const b=(id,nom,quoi,a,but,img,fond)=>({id,nom,quoi,a:Math.min(a,but),but,img,fond,ok:a>=but});
+  const n={corps:0,projet:0,esprit:0,vie:0},S={tous:0,best:0,charge:0,quatre:0,plein:0,retour:0,epique:0,week:0,sem:0};let r=0,rate=false;const sem={};
+  for(const d in R.log){const g=R.log[d],D=(days[d]||{}).done||{},c=new Set();let nb=0;for(const i in D){n[D[i].c]=(n[D[i].c]||0)+1;S.tous++;nb++;c.add(D[i].c);if(D[i].xp>=80)S.epique++}
+    S.best=Math.max(S.best,g.gain);S.charge=Math.max(S.charge,nb);if(c.size>=4)S.quatre++;const p=quests.filter(q=>planned(q,d));if(p.length>=3&&p.every(q=>D[q.id]))S.plein++;
+    if(g.st==='ok'){if(++r===3&&rate){S.retour++;rate=false}if(wd(d)>4)S.week++;const k=add(d,-wd(d));if((sem[k]=(sem[k]||0)+1)===7)S.sem++}else if(g.st==='miss'){r=0;rate=true}}
+  const h=R.haut,decors=Math.min(Math.ceil((h+1)/30),4*Math.max(1,Math.ceil(h/FIN))),T=Object.values(R.tenir),som=k=>T.reduce((a,e)=>a+e[k],0);
+  /* m : plusieurs paliers ; u : un seul. quoi(n) dit ce qu'il faut faire pour le palier n */
+  const b=(id,nom,quoi,a,pal,img,fond,x={})=>{const niv=pal.filter(p=>a>=p).length,max=niv===pal.length;return{id,nom,quoi,a,pal,niv,max,but:pal[Math.min(niv,pal.length-1)],img,fond,ok:niv>0,...x}};
+  const u=(id,nom,quoi,a,but,img,fond)=>b(id,nom,()=>quoi,a,[but],img,fond,{seul:true});
   /* ces succès restent secrets tant qu'on n'a pas atteint le sommet d'avant (premier envol), puis la montagne dont ils parlent */
-  const c=(k,id,nom,quoi,but,img,fond)=>{const cache=k===1?R.haut<FIN:R.haut<=(k-1)*FIN;return{...b(id,cache?'Succès secret':nom,cache?'À découvrir plus haut':quoi,R.haut,but,cache?'mystere':img,fond),cache}};
+  const c=(k,id,nom,quoi,but,img,fond)=>{const cache=k===1?h<FIN:h<=(k-1)*FIN;return{...u(id,cache?'Succès secret':nom,cache?'À découvrir plus haut':quoi,h,but,cache?'mystere':img,fond),cache}};
+  const fois=(x,n)=>n>1?`${x}, ${n} fois`:x,OBJ=[10,25,50,100,250,500,1000];
   return[
-   ['La route',[b('r1','Premier pas','Atteindre le jour 1',R.haut,1,'drapeau','#58b7d8'),b('r10','Campeur','Atteindre le camp 10',R.haut,10,'tente','#5fae7a'),b('r30','Sous les sapins','Atteindre la forêt, au jour 30',R.haut,30,'cerf','#a9d8a0'),b('r60','Haute altitude','Atteindre les rochers, au jour 60',R.haut,60,'bouquetin','#f0c877'),b('r90','Premières neiges','Atteindre les neiges, au jour 90',R.haut,90,'bonhomme','#8fb9e0'),b('r120','Au sommet','Atteindre le sommet, au jour 120',R.haut,120,'sommet','#5a9ade'),c(1,'r121','Premier envol',"S'envoler vers une nouvelle montagne",121,'voile','#8fc4ee'),c(2,'r240','Roi de la jungle','Atteindre le sommet de la jungle',240,'temple','#7cc9a5'),c(3,'r360','Maître du désert','Atteindre le sommet du désert',360,'pyramide','#f0926a'),c(4,'r480','Cœur de volcan','Atteindre le sommet du volcan',480,'cone','#f2b08c')]],
-   ['La régularité',[b('s3','Bien lancé',"3 jours validés d'affilée",R.rec,3,'fleurs','#bfe0a0'),b('s7','Semaine parfaite',"7 jours validés d'affilée",R.rec,7,'maison','#a8d4ea'),b('s14','Solide',"14 jours validés d'affilée",R.rec,14,'cairn','#f8d3c4'),b('s30','Mois de fer',"30 jours validés d'affilée",R.rec,30,'refuge','#8fb9e0'),b('s100','Inarrêtable',"100 jours validés d'affilée",R.rec,100,'aigle','#bfe0f5'),b('retour','Retour en force','3 jours validés après une journée ratée',retour,3,'renard','#9fd6b8')]],
-   ['Les niveaux',[b('n5','Apprenti','Atteindre le niveau 5',R.l,5,'champi','#bfe3c8'),b('n10','Confirmé','Atteindre le niveau 10',R.l,10,'chalet','#ffd98a'),b('n25','Expert','Atteindre le niveau 25',R.l,25,'feu','#4a3570'),b('n50','Légende','Atteindre le niveau 50',R.l,50,'piton','#f7c98a')]],
-   ['Les objectifs',[b('sport','Athlète','25 objectifs sport',n.corps,25,'@corps'),b('travail','Bosseur','25 objectifs travail',n.projet,25,'@projet'),b('esprit','Esprit vif','25 objectifs esprit',n.esprit,25,'@esprit'),b('vie','Vie bien rangée','25 objectifs quotidien',n.vie,25,'@vie'),b('quatre','Touche-à-tout','Les 4 catégories le même jour',quatre,1,'fanions','#a9c9f7'),b('plein','Sans faute','Tout faire un jour, avec au moins 3 objectifs prévus',plein,1,'cristaux','#3f78b0'),b('jour100','Grosse journée','Gagner 100 XP en un jour',best,100,'moulin','#a8d4ea'),b('cent','Centurion','100 objectifs faits',tous,100,'hibou','#f3c9a4'),b('cinqcents','Infatigable','500 objectifs faits',tous,500,'cabane','#b5d99c')]],
-   ...(quests.some(add_)?[['Les addictions',[7,30,100].map((n,i)=>b('a'+n,['Une semaine libre','Un mois libre','Cent jours libre'][i],`Tenir ${n} jours sans craquer`,Math.max(0,...Object.values(R.tenir).map(e=>e.rec)),n,['touffe','refuge','pitonN'][i].replace('touffe','arbre'),['#bfe3c8','#ffd98a','#8fb9e0'][i]))]]:[])];
+   ['La route',[
+    b('jour','Grimpeur',n=>`Atteindre le jour ${n}`,h,[1,10,25,50,75,100,120,150,200,250,300,400,480],'pitonN','#8fb9e0',{flou:FIN}),
+    b('camp','Campeur',n=>n>1?`Atteindre ${n} camps`:'Atteindre ton premier camp',Math.floor(h/10),[1,3,6,9,12,20,30,48],'tente','#5fae7a',{flou:12}),
+    b('decor','Explorateur',n=>`Découvrir ${n} décors`,decors,[2,3,4,6,8,12,16],'cerf','#a9d8a0',{flou:4}),
+    u('r120','Au sommet','Atteindre le sommet, au jour 120',h,120,'sommet','#5a9ade'),
+    c(1,'r121','Premier envol',"S'envoler vers une nouvelle montagne",121,'voile','#8fc4ee'),c(2,'r240','Roi de la jungle','Atteindre le sommet de la jungle',240,'temple','#7cc9a5'),c(3,'r360','Maître du désert','Atteindre le sommet du désert',360,'pyramide','#f0926a'),c(4,'r480','Cœur de volcan','Atteindre le sommet du volcan',480,'cone','#f2b08c')]],
+   ['La régularité',[
+    b('serie','Inarrêtable',n=>`${n} jours validés d'affilée`,R.rec,[3,7,14,30,60,100,200,365],'feu','#4a3570'),
+    b('valid','Assidu',n=>`${n} jours validés en tout`,R.valid,[5,15,30,60,100,200,365,500],'maison','#a8d4ea'),
+    b('sem','Semaine parfaite',n=>n>1?`${n} semaines validées du lundi au dimanche`:'Valider une semaine, du lundi au dimanche',S.sem,[1,4,10,20,35,52],'moulin','#f8d3c4'),
+    b('week','Même le week-end',n=>`${n} samedis ou dimanches validés`,S.week,[2,10,25,50,100],'igloo','#8fb9e0'),
+    b('retour','Retour en force',n=>fois('Valider 3 jours après une journée ratée',n),S.retour,[1,3,5,10,20],'renard','#9fd6b8')]],
+   ['Les niveaux',[
+    b('niv','Expert',n=>`Atteindre le niveau ${n}`,R.l,[3,5,10,15,25,35,50,75],'aigle','#bfe0f5'),
+    b('xp',"Chasseur d'XP",n=>`Gagner ${nf(n)} XP en tout`,R.xp,[250,1000,3000,7500,15000,30000,60000,100000],'cristaux','#3f78b0'),
+    b('gros','Grosse journée',n=>`Gagner ${n} XP en un jour`,S.best,[50,100,150,200,300],'bouquetin','#f0c877')]],
+   ['Les objectifs',[
+    b('sport','Athlète',n=>`${nf(n)} objectifs sport`,n.corps,OBJ,'@corps'),b('travail','Bosseur',n=>`${nf(n)} objectifs travail`,n.projet,OBJ,'@projet'),b('esprit','Esprit vif',n=>`${nf(n)} objectifs esprit`,n.esprit,OBJ,'@esprit'),b('vie','Vie bien rangée',n=>`${nf(n)} objectifs quotidien`,n.vie,OBJ,'@vie'),
+    b('cent','Infatigable',n=>`${nf(n)} objectifs faits en tout`,S.tous,[10,50,100,250,500,1000,2500,5000],'hibou','#f3c9a4'),
+    b('charge','Journée chargée',n=>`${n} objectifs faits le même jour`,S.charge,[3,5,7,10],'cabane','#b5d99c'),
+    b('quatre','Touche-à-tout',n=>fois('Faire les 4 catégories le même jour',n),S.quatre,[1,5,20,50,100],'fanions','#a9c9f7'),
+    b('plein','Sans faute',n=>fois('Tout faire un jour, avec au moins 3 objectifs prévus',n),S.plein,[1,7,30,75,150],'cairn','#f8d3c4'),
+    b('epique','Épique',n=>n>1?`${n} objectifs épiques faits`:'Faire un objectif épique, à 80 XP',S.epique,[1,10,30,75,150],'refuge','#ffd98a'),
+    u('style','Sur mesure','Personnaliser ton grimpeur',cfg.look&&canon(Grimpeur.lire(cfg.look))!==canon(Grimpeur.DEFAUT)?1:0,1,'#moi','#bfe6f5')]],
+   ...(T.length?[['Les addictions',[
+    b('libre','Libre',n=>`Tenir ${n} jours d'affilée`,Math.max(0,...T.map(e=>e.rec)),[3,7,14,30,60,100,180,365],'@addict'),
+    b('tenus','Jour après jour',n=>`${nf(n)} jours tenus en tout`,som('jours'),[5,20,50,100,250,500,1000],'arbre','#bfe3c8'),
+    b('bonus','Chasseur de bonus',n=>n>1?`Gagner ${n} bonus`:'Gagner ton premier bonus',som('bonus'),[1,5,10,25,50],'fleurs','#bfe0a0'),
+    b('releve','Relevé',n=>fois('Tenir 7 jours après avoir craqué',n),som('releve'),[1,3,5],'champi','#ffd98a')]]]:[])];
 }
-const obtenus=()=>cfg&&R?succes().flatMap(g=>g[1]).filter(b=>b.ok):[],SUC='ascension.succes',vus=()=>{try{return JSON.parse(localStorage.getItem(SUC))||[]}catch{return[]}};
-function pastille(){const v=vus(),n=obtenus().filter(b=>!v.includes(b.id)).length;$('sN').hidden=!n;$('sN').textContent=n;$('sN').setAttribute('aria-label',n>1?`${n} nouveaux`:'1 nouveau')}
+/* les niveaux déjà obtenus, sous la forme « id:niveau » */
+const obtenus=()=>cfg&&R?succes().flatMap(g=>g[1]).flatMap(b=>Array.from({length:b.niv},(_,i)=>({id:`${b.id}:${i+1}`,nom:b.nom,niv:i+1,seul:b.seul,de:b.id}))):[],SUC='ascension.succes',vus=()=>{try{return JSON.parse(localStorage.getItem(SUC))||[]}catch{return[]}};
+function pastille(){const v=vus(),n=new Set(obtenus().filter(b=>!v.includes(b.id)).map(b=>b.de)).size;$('sN').hidden=!n;$('sN').textContent=n;$('sN').setAttribute('aria-label',n>1?`${n} nouveaux`:'1 nouveau')}
+const metal=b=>b.seul?METAL[2]:METAL[Math.min(Math.max(b.niv,1),METAL.length)-1];
+function medaille(b){const c=b.img[0]==='@'&&CAT[b.img.slice(1)],d=b.img==='#moi'?Grimpeur.marche(cfg.look):c?'':Route.dessin(b.img);
+  return`<span class="med${b.ok?'':' non'}" style="--f:${c?c[1]:b.fond};--m:${metal(b)[1]}"><span>${c?`<svg viewBox="-6 -6 36 36" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${c[2]}</svg>`:`<svg class="de"><g>${d}</g></svg>`}</span>${b.ok&&!b.seul?`<i class="num">${b.niv}</i>`:''}</span>`}
+const cadres=ou=>ou.querySelectorAll('.de').forEach(x=>{const r=x.firstChild.getBBox(),c=Math.max(r.width,r.height)*1.42;x.setAttribute('viewBox',`${r.x+r.width/2-c/2} ${r.y+r.height/2-c/2} ${c} ${c}`)});
+/* au-delà de « flou », un palier parle d'une montagne pas encore découverte */
+const total=b=>b.flou&&b.a<b.flou?b.pal.filter(p=>p<=b.flou).length:b.pal.length;
 function drawSuc(){
-  const g=succes(),t=g.flatMap(x=>x[1]),o=t.filter(b=>b.ok),v=vus(),p=t.filter(b=>!b.ok&&!b.cache).sort((a,b)=>b.a/b.but-a.a/a.but||a.but-b.but)[0];
-  $('suT').textContent=`${o.length} sur ${t.length} obtenus`;$('suP').textContent=p?`Le plus proche : ${p.nom}. ${p.quoi}${p.but>1?`, tu en es à ${nf(p.a)}`:''}.`:'Tu les as tous !';
-  $('suL').innerHTML=g.map(([n,l])=>`<h3>${n}</h3><ul class="badges">${l.map(b=>{const c=b.img[0]==='@'&&CAT[b.img.slice(1)];return`<li class="${b.ok?'ok':''}"><span class="med" style="--f:${c?c[1]:b.fond}">${c?`<svg viewBox="-6 -6 36 36" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${c[2]}</svg>`:`<svg class="de"><g>${Route.dessin(b.img)}</g></svg>`}</span><b>${b.nom}${b.ok&&!v.includes(b.id)?' <em>Nouveau</em>':''}</b><span class="mute">${b.quoi}</span>${b.ok?'<span class="eu">Obtenu</span>':b.cache?'':`<span class="jg" aria-hidden="true"><i style="width:${b.a/b.but*100}%"></i></span><span class="num">${nf(b.a)} / ${nf(b.but)}</span>`}</li>`}).join('')}</ul>`).join('');
-  document.querySelectorAll('#suL .de').forEach(x=>{const r=x.firstChild.getBBox(),c=Math.max(r.width,r.height)*1.42;x.setAttribute('viewBox',`${r.x+r.width/2-c/2} ${r.y+r.height/2-c/2} ${c} ${c}`)});
-  try{localStorage.setItem(SUC,JSON.stringify([...new Set([...v,...o.map(b=>b.id)])]))}catch{}
+  const g=succes(),t=g.flatMap(x=>x[1]),o=obtenus(),v=vus(),p=t.filter(b=>!b.max&&!b.cache).sort((a,b)=>b.a/b.but-a.a/a.but||a.but-b.but)[0];
+  $('suT').textContent=o.length?`${pl(o.length,'médaille')} ${o.length>1?'gagnées':'gagnée'}`:'Pas encore de médaille';$('suP').textContent=p?`La plus proche : ${p.nom}${p.seul?'':`, niveau ${p.niv+1}`}. ${p.quoi(p.but)}${p.but>1?`, tu en es à ${nf(p.a)}`:''}.`:'Tu les as toutes !';
+  $('suL').innerHTML=g.map(([n,l])=>`<h3>${n}</h3><ul class="badges">${l.map(b=>{const neuf=o.some(x=>x.de===b.id&&!v.includes(x.id));
+    return`<li class="${b.ok?'ok':''}"><button type="button" data-s="${b.id}" ${b.cache?'disabled':''}>${medaille(b)}<b>${b.nom}</b>${neuf?'<em>Nouveau</em>':''}${b.cache||b.seul?'':`<span class="nv">${b.ok?`Niveau ${b.niv} sur ${total(b)}`:`${total(b)} niveaux`}</span>`}<span class="mute">${b.max&&!b.seul?'Tous les niveaux obtenus':b.quoi(b.but)}</span>${b.cache?'':b.max?'<span class="eu">Obtenu</span>':`<span class="jg" aria-hidden="true"><i style="width:${Math.min(100,b.a/b.but*100)}%"></i></span><span class="num">${nf(b.a)} / ${nf(b.but)}</span>`}</button></li>`}).join('')}</ul>`).join('');
+  cadres($('suL'));
+  try{localStorage.setItem(SUC,JSON.stringify([...new Set([...v.filter(x=>x.includes(':')),...o.map(b=>b.id)])]))}catch{}
 }
+/* la fiche d'un succès : tous ses niveaux */
+$('suL').onclick=e=>{const k=e.target.closest('button')?.dataset.s,b=k&&succes().flatMap(g=>g[1]).find(x=>x.id===k);if(!b)return;
+  $('suF').innerHTML=`${medaille(b)}<h2 id="suN" tabindex="-1" autofocus>${b.nom}</h2><p class="mute">${b.seul?(b.ok?'Succès obtenu':'Pas encore obtenu'):b.ok?`Médaille ${/^[AÉEIOU]/.test(metal(b)[0])?"d'":'de '}${metal(b)[0].toLowerCase()}`:'Pas encore de médaille'}${b.but>1?` · tu en es à ${nf(b.a)}`:''}</p><ol>${b.pal.slice(0,total(b)).map((p,i)=>`<li class="${i<b.niv?'ok':''}"><i style="--m:${b.seul?METAL[2][1]:METAL[Math.min(i,METAL.length-1)][1]}">${i<b.niv?'<svg viewBox="0 0 24 24"><path d="M5 12.5l5 5L19.5 7"/></svg>':b.seul?'':i+1}</i><span>${b.quoi(p)}</span></li>`).join('')}</ol>`;
+  $('dSc').showModal();$('dSc').scrollTop=0;cadres($('suF'))};
+$('suX').onclick=()=>$('dSc').close();
 const LIM={min:[1,15,1],jok:[0,10,1]},rule=()=>joue()?pick(cfg.rules,today):draft;
 function steps(){document.querySelectorAll('.step').forEach(e=>{const k=e.dataset.k;if(!e.firstChild){const n={min:'minimum par jour',jok:'jokers'}[k];e.innerHTML=`<button type="button" data-n="-1" aria-label="Diminuer : ${n}">−</button><output class="num"></output><button type="button" data-n="1" aria-label="Augmenter : ${n}">+</button>`}e.querySelector('output').textContent=rule()[k]??''})}
 function drawRest(){const r=rule().rest;document.querySelectorAll('.repos').forEach(e=>{if(!e.firstChild)e.innerHTML=WK.map((w,i)=>`<button type="button" data-i="${i}" aria-label="${WN[i]}">${w}</button>`).join('');[...e.children].forEach((b,i)=>b.setAttribute('aria-pressed',r.includes(i)))})}
@@ -279,7 +322,7 @@ function mark(q,n){ /* n : nouvelle quantité, ou undefined pour cocher / décoc
   else{if(n!==undefined)D.count[q.id]=n;if(n===undefined||n>=q.goal){D.done[q.id]={xp:q.xp,n:q.name,c:q.cat};if(q.goal)D.count[q.id]=Math.max(q.goal,n||0)}}
   setDay(d,D);const now=!!D.done[q.id],back=()=>setDay(d,old);
   const neufs=now&&!was?obtenus().filter(b=>!eus.includes(b.id)):[];
-  if(now&&!was)toast(neufs.length?`Succès obtenu : ${neufs.at(-1).nom}`:R.pos>p&&R.pos%FIN===0?'Sommet atteint !':R.pos>p&&R.pos%10===0?`Camp ${R.pos} atteint !`:R.l>l?`Niveau ${R.l} atteint !`:`+${q.xp} XP`,back);else if(was&&!now)toast(`Décoché, −${q.xp} XP`,back);
+  if(now&&!was)toast(neufs.length>1?`${neufs.length} médailles gagnées !`:neufs.length?`Médaille : ${neufs.at(-1).nom}${neufs.at(-1).seul?'':`, niveau ${neufs.at(-1).niv}`}`:R.pos>p&&R.pos%FIN===0?'Sommet atteint !':R.pos>p&&R.pos%10===0?`Camp ${R.pos} atteint !`:R.l>l?`Niveau ${R.l} atteint !`:`+${q.xp} XP`,back);else if(was&&!now)toast(`Décoché, −${q.xp} XP`,back);
 }
 $('list').onclick=e=>{const b=e.target.closest('button'),q=b&&quests.find(x=>x.id===b.closest('li').dataset.id);if(!q)return;if(b.className==='ck')mark(q);else if(b.className==='plus')mark(q,((days[cur]?.count||{})[q.id]||0)+(q.step||1));else edit(q)};
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(b){tabJ=b.dataset.c;b.focus();draw()}};

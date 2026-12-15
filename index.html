@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr" data-version="3.4">
+<html lang="fr" data-version="3.5">
 <head>
 <meta charset="utf-8">
 <title>Mon ascension</title>
@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icone.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icone-180.png">
-<link rel="stylesheet" href="style.css?v=3.4">
+<link rel="stylesheet" href="style.css?v=3.5">
 </head>
 <body>
 <script>try{if(!localStorage.getItem('ascension.v1'))document.body.className='config'}catch{}</script>
@@ -117,7 +117,7 @@
     <p class="mute" style="margin-top:20px">Tu peux aussi garder une copie de ta partie dans un fichier.</p>
     <div class="acts"><button class="alt" id="exp">Télécharger une copie</button><button class="alt imp" id="imp2">Restaurer un fichier</button></div>
   </div>
-  <p id="ver" class="mute"><a href="confidentialite.html">Confidentialité</a> · Version 3.4</p>
+  <p id="ver" class="mute"><a href="confidentialite.html">Confidentialité</a> · Version 3.5</p>
 </section>
 
 <nav id="nav" hidden><button data-v="jour">Aujourd'hui</button><button data-v="journal">Journal</button><button data-v="succes">Succès<i id="sN" role="img" hidden></i></button><button data-v="regles">Règles</button></nav>
@@ -137,6 +137,7 @@
   <p id="fE" role="alert" style="color:var(--hot);font-weight:700" hidden></p>
   <div class="row"><button type="button" class="alt" id="fDel">Supprimer</button><button type="button" class="alt" id="fX0">Annuler</button><button class="go" id="fOk">Enregistrer</button></div>
 </form></dialog>
+<dialog id="dSc" aria-labelledby="suN"><div id="suF"></div><div class="row"><button class="go" id="suX">Fermer</button></div></dialog>
 <dialog id="dLk" aria-labelledby="lkT"><h2 id="lkT" tabindex="-1" autofocus>Mon grimpeur</h2><div id="lkD"></div><div class="row"><button class="alt" id="lkN">Annuler</button><button class="go" id="lkY">Enregistrer</button></div></dialog>
 <dialog id="ask" aria-labelledby="aT"><h2 id="aT">Tout effacer ?</h2><p style="margin:12px 0 0">Ton niveau, ton XP, ta route, tes succès, ton journal, tes objectifs et tes compteurs seront effacés pour de bon. Tu repars de la première configuration.</p><p id="aC" style="margin:10px 0 0"><b>Ta partie en ligne et celle de tes autres appareils seront effacées aussi.</b></p><div style="display:grid;gap:10px;margin-top:18px"><button class="alt" id="aN">Annuler</button><button class="alt" id="aE">Télécharger une copie avant</button><button class="go" id="aY">Tout effacer et recommencer</button></div></dialog>
 <dialog id="dCr" aria-labelledby="crT"><h2 id="crT">Tu as craqué ?</h2><p id="crP" style="margin:12px 0 18px"></p><div class="row"><button class="alt" id="crN">Non, je tiens</button><button class="go" id="crO">Remettre à 0</button></div></dialog>
@@ -148,12 +149,12 @@
 
 <input type="file" id="file" accept=".json,application/json" hidden>
 <noscript>Ce jeu a besoin de JavaScript pour fonctionner.</noscript>
-<script src="route.js?v=3.4"></script>
-<script src="montagnes.js?v=3.4"></script>
-<script src="meteo.js?v=3.4"></script>
-<script src="grimpeur.js?v=3.4"></script>
-<script src="vol.js?v=3.4"></script>
-<script src="app.js?v=3.4"></script>
+<script src="route.js?v=3.5"></script>
+<script src="montagnes.js?v=3.5"></script>
+<script src="meteo.js?v=3.5"></script>
+<script src="grimpeur.js?v=3.5"></script>
+<script src="vol.js?v=3.5"></script>
+<script src="app.js?v=3.5"></script>
 <script>
 /* Pendant une mise en ligne, le navigateur peut recevoir un mélange d'anciens et de nouveaux fichiers : on recharge jusqu'à ce qu'ils aillent ensemble. */
 (()=>{
