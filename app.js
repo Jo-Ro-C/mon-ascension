@@ -1,9 +1,9 @@
 'use strict';
 {
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
-const CAT={corps:['Corps','#cf3519','<path d="M3 9v6M6.5 6.5v11M17.5 6.5v11M21 9v6M6.5 12h11"/>'],projet:['Projet','#2462c7','<path d="M4 20h16M6 16V9M11 16V4M16 16v-9"/>'],esprit:['Esprit','#7a3fb8','<path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1c3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14"/>'],vie:['Vie','#15795a','<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>']};
+const CAT={corps:['Sport','#cf3519','<path d="M3 9v6M6.5 6.5v11M17.5 6.5v11M21 9v6M6.5 12h11"/>'],projet:['Travail','#2462c7','<path d="M4 20h16M6 16V9M11 16V4M16 16v-9"/>'],esprit:['Esprit','#7a3fb8','<path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1c3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14"/>'],vie:['Quotidien','#15795a','<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>']};
 const XP=[[10,'Facile'],[20,'Moyen'],[40,'Difficile'],[80,'Épique']],WK=['L','M','M','J','V','S','D'],WN=['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'],ALL=[0,1,2,3,4,5,6];
-const PRE=[['Faire ma séance de sport','corps',40],['Faire 50 pompes','corps',20,50,'pompes',10],['Travailler 1 h sur mon projet','projet',40],['Lire 10 pages','esprit',20,10,'pages',5],['Méditer 10 minutes','esprit',10],['Apprendre quelque chose 30 min','esprit',20],['Marcher 8 000 pas','corps',20],['Ranger 10 minutes','vie',10],['Pas de téléphone après 22 h','vie',20],['Me coucher avant 23 h','vie',20]];
+const PRE=[['Faire ma séance de sport','corps',40],['Faire 50 pompes','corps',20,50,'pompes',10],['Travailler 1 h sur mon projet','projet',40],['Lire 10 pages','esprit',20,10,'pages',5],['Méditer 10 minutes','esprit',10],['Apprendre quelque chose 30 min','esprit',20],['Marcher 8 000 pas','corps',20],['Ranger 10 minutes','vie',10],['Pas de téléphone après 22 h','vie',20],['Me coucher avant 23 h','vie',20],['Étirements 10 minutes','corps',10],['Finir ma tâche la plus importante','projet',40],['Travailler 25 min sans distraction','projet',20],['Trier mes e-mails','projet',10],["Boire 6 verres d'eau",'vie',10,6,'verres',1]];
 const ZONE=[['Vallée'],['Forêt','#58c1e8','#e2f6e0','#fffbe0','#93d0cb','#4f9f97','#2f7a6c','#1f5b55','#ffffff','#12423f','#0b2f30','#0b2f30'],['Alpage','#ffc233','#fff3c4','#fffdf0','#efc069','#cf9238','#95602a','#6f4420','#fffaf0','#3f2812','#2a190a','#2a1230'],['Glacier','#9fd0f5','#f4fbff','#ffffff','#b9d5ea','#86adcf','#5d86b5','#406592','#ffffff','#27466e','#17304f','#12263f'],['Crête','#f0607a','#ffb873','#ffe9b0','#cb4d72','#8b3162','#551f50','#3b143a','#ffd9cf','#240d28','#170619','#240d28'],['Sommet','#14203f','#5c6fae','#f4f1d8','#4a5a94','#34437c','#233161','#18234a','#dfe6ff','#0c1430','#060b1d','#f4f1d8']];
 const ZV=['s1','s2','su','far','mid','mt','sh','sn','gr','pi','hi'];
 const p2=n=>String(n).padStart(2,'0'),iso=d=>`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`,dt=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c,12)},add=(s,n)=>{const d=dt(s);d.setDate(d.getDate()+n);return iso(d)},wd=s=>(dt(s).getDay()+6)%7,fmt=(s,o)=>dt(s).toLocaleDateString('fr-FR',o);
@@ -198,17 +198,18 @@ $('rest').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b
 /* ---- départ ---- */
 let pool=[],chosen=new Set();
 const same=(a,b)=>a.trim().toLowerCase()===b.trim().toLowerCase();
+const compter=()=>document.querySelectorAll('#pre [data-n]').forEach(e=>{const n=pool.filter((p,i)=>p.cat===e.dataset.n&&chosen.has(i)).length;e.textContent=n?pl(n,'choisi'):''});
 function chooser(mode){ /* '' : première partie, 'keep' : garde l'XP, 'zero' : repart du niveau 0 */
   picking=mode;
   const mine=mode?quests.filter(q=>active(q,today)&&!(sch(q,today).once&&Object.keys(days).some(d=>d>=cfg.start&&days[d].done?.[q.id]))):[];
   pool=mine.map(q=>({q,name:q.name,cat:q.cat,xp:q.xp})).concat(PRE.filter(p=>!mine.some(q=>same(q.name,p[0]))).map(p=>({p,name:p[0],cat:p[1],xp:p[2]})));
   chosen=new Set(mode?mine.map((_,i)=>i):[0,1,2]);
-  if(mode){draft={min:pick(cfg.rules,today).min};$('sT').textContent='Rechoisis tes objectifs';$('sS').textContent=mine.length?'Tes objectifs actuels sont déjà cochés en haut de la liste. Décoche ceux que tu ne veux plus et ajoute ceux qui te tentent.':'Coche ceux qui te tentent, tu pourras les modifier et en ajouter ensuite.'}
+  if(mode){draft={min:pick(cfg.rules,today).min};$('sT').textContent='Rechoisis tes objectifs';$('sS').textContent=mine.length?'Tes objectifs actuels sont déjà cochés. Décoche ceux que tu ne veux plus et ajoute ceux qui te tentent.':'Coche ceux qui te tentent, tu pourras les modifier et en ajouter ensuite.'}
   $('begin').textContent=mode==='keep'?'Valider mes objectifs':mode==='zero'?'Valider et repartir du niveau 0':"Commencer l'ascension";$('back').hidden=!mode;
-  $('pre').innerHTML=pool.map((p,i)=>`<li><button type="button" id="pre${i}" data-i="${i}" aria-pressed="${chosen.has(i)}">${icon(p.cat)}<span><b>${esc(p.name)}</b><span class="mute">+${Number(p.xp)} XP</span></span></button></li>`).join('');
+  $('pre').innerHTML=Object.keys(CAT).map(c=>`<section aria-labelledby="g-${c}"><h3 id="g-${c}">${CAT[c][0]} <span class="mute num" data-n="${c}"></span></h3><ul>${pool.map((p,i)=>p.cat!==c?'':`<li><button type="button" id="pre${i}" data-i="${i}" aria-pressed="${chosen.has(i)}">${icon(c)}<span><b>${esc(p.name)}</b><span class="mute">+${Number(p.xp)} XP</span></span></button></li>`).join('')}</ul></section>`).join('');compter();
 }
 chooser('');
-$('pre').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;chosen.has(i)?chosen.delete(i):chosen.add(i);b.setAttribute('aria-pressed',chosen.has(i))};
+$('pre').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;chosen.has(i)?chosen.delete(i):chosen.add(i);b.setAttribute('aria-pressed',chosen.has(i));compter()};
 $('begin').onclick=()=>{
   if(!ok())return;const mode=picking,min=draft.min;let t=Date.now();
   pool.forEach((p,i)=>{const on=chosen.has(i);

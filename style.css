@@ -31,7 +31,8 @@ header h1{font:400 19px/1 var(--disp);margin:0}
 main{padding-bottom:96px}
 main>section{padding:24px max(18px,4vw) 8px;max-width:760px;margin:auto}
 #note{background:var(--sun);color:var(--dark);font-weight:600;padding:10px 18px}
-#start ul{list-style:none;margin:18px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:8px}
+#pre{margin:22px 0}#pre h3{display:flex;align-items:baseline;gap:10px}#pre h3 span{font:600 15px/1 Figtree,system-ui,sans-serif}
+#start ul{list-style:none;margin:10px 0 24px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:8px}
 #start li button{width:100%;display:flex;align-items:center;gap:12px;text-align:left;padding:8px 12px;border-radius:14px;background:var(--soft);min-height:60px;height:100%}
 #start li b{display:block;line-height:1.25}
 #start [aria-pressed=true]{background:var(--sun);color:var(--dark)}#start [aria-pressed=true] .mute{color:#5a3a1a}
@@ -68,7 +69,7 @@ main>section{padding:24px max(18px,4vw) 8px;max-width:760px;margin:auto}
 #cal button{min-height:54px;padding:4px 0;border-radius:10px;background:var(--soft);font-weight:700;line-height:1.2}
 #cal button small{display:block;font-size:13px;font-weight:700}
 #cal .ok{background:var(--sun);color:var(--dark)}#cal .miss{background:var(--btn);color:#fff}#cal .now{box-shadow:inset 0 0 0 3px var(--ink)}#cal button:disabled{background:none;color:var(--mute);opacity:.6;cursor:default}
-#cats{margin:14px 0 24px}#cats div{display:grid;grid-template-columns:76px 1fr 76px;align-items:center;gap:10px;padding:6px 0;font-weight:700}#cats div>i{height:16px;border-radius:8px;background:var(--c);min-width:3px}#cats div>span:last-child{text-align:right}
+#cats{margin:14px 0 24px}#cats div{display:grid;grid-template-columns:84px 1fr 76px;align-items:center;gap:10px;padding:6px 0;font-weight:700}#cats div>i{height:16px;border-radius:8px;background:var(--c);min-width:3px}#cats div>span:last-child{text-align:right}
 
 .wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:10px}.wk button{border-radius:11px;background:var(--soft);font-weight:700}.wk [aria-pressed=true]{background:var(--sun);color:var(--dark)}
 #how{margin:14px 0 26px;padding-left:20px}#how li{margin:7px 0}
