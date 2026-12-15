@@ -1,5 +1,5 @@
 'use strict';
-window.vApp='4.7';
+window.vApp='4.8';
 {
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const CAT={corps:['Sport','#cf3519','<path d="M3 9v6M6.5 6.5v11M17.5 6.5v11M21 9v6M6.5 12h11"/>'],projet:['Travail','#2462c7','<path d="M4 20h16M6 16V9M11 16V4M16 16v-9"/>'],esprit:['Esprit','#7a3fb8','<path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1c3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14"/>'],vie:['Quotidien','#15795a','<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>'],addict:['Addiction','#b04a12','<path d="M10 14.500l-2.500 2.500a3.500 3.500 0 0 1-5-5l3-3M14 9.500l2.500-2.500a3.500 3.500 0 0 1 5 5l-3 3M8 3.500v2.500M3.500 8h2.500M16 20.500v-2.500M20.500 16h-2.500"/>']};
@@ -187,7 +187,7 @@ function scene(){
     else senvoler();
     vuL=l;vuP=p;
   }
-  $('lvlN').textContent=l;$('zone').textContent=pos>=FIN||j>=FIN?'Sommet':Route.nom(Math.floor(j),m);$('dep').hidden=!cfg||vol;$('bourse').hidden=$('camp').hidden=$('son').hidden=!cfg||vol;ambiance();
+  $('lvlN').textContent=l;if(cfg&&R){const gi=Grades.grade(l);$('lvlG').innerHTML=Grades.insigne(gi,'b');$('lvl').setAttribute('aria-label',`Niveau ${l}, ${Grades.G[gi].nom} : voir mon niveau`)}$('zone').textContent=pos>=FIN||j>=FIN?'Sommet':Route.nom(Math.floor(j),m);$('dep').hidden=!cfg||vol;$('bourse').hidden=$('camp').hidden=$('son').hidden=!cfg||vol;ambiance();
   $('xpL').textContent=cfg?`${nf(R.xp-R.base)} / ${nf(R.size)} XP`:'0 / 100 XP';$('xpR').textContent=`Niveau ${l+1} dans ${nf(cfg?R.base+R.size-R.xp:100)} XP`;$('xpB').style.width=f*100+'%';
 }
 function deplier(on){$('hero').classList.toggle('max',on);document.querySelector('main').inert=on;$('dep').textContent=on?'Replier':'Toute la route';document.body.style.overflow=on?'hidden':'';effacerZones();place(pos);cadrer();voir()}
@@ -205,11 +205,11 @@ let enRaz=false;
 function draw(){
   if(!live&&!cfg)return;
   if(cfg)R=compute();habiller();if(!cfg?.raz)enRaz=false;else if(!enRaz){enRaz=true;vuL=null;chooser('')}const pk=!joue();document.body.classList.toggle('config',pk);scene();
-  $('start').hidden=!pk;if(pk)config();$('nav').hidden=pk;for(const v of['jour','journal','succes','boutique','regles'])$('v-'+v).hidden=pk||v!==view;
+  $('start').hidden=!pk;if(pk)config();$('nav').hidden=pk;for(const v of['jour','journal','succes','boutique','regles','niveau'])$('v-'+v).hidden=pk||v!==view;
   document.querySelectorAll('#nav button').forEach(b=>b.dataset.v===view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   if(joue()&&cfg.rules.at(-1).rest.length>REPOS)return setRule({rest:cfg.rules.at(-1).rest.slice(0,REPOS)});
-  steps();drawRest();offer();abri();$('bil').hidden=pk||view!=='jour'||!aLire();$('deja').hidden=!!cfg||!!moi;drawWhy();drawCarn();if(pk)return;if(R.haut>=4*FIN&&!toitVu()&&!vol&&!enToit){enToit=1;setTimeout(()=>{enToit=0;if(!toitVu()&&!document.querySelector('dialog[open]'))toit()},900)}
-  if(view==='jour')drawDay();if(view==='journal')drawLog();if(view==='succes')drawSuc();if(view==='boutique')drawBou();if($('dCa').open)drawCamp();$('boN').textContent=nf(solde());$('bourse').setAttribute('aria-label',`${pl(solde(),'pièce')}, ouvrir la boutique`);if(view==='regles'){$('rMin').textContent=rule().min;$('rJok').textContent=rule().jok;drawVac()}pastille();
+  steps();drawRest();offer();abri();$('bil').hidden=pk||view!=='jour'||!aLire();$('deja').hidden=!!cfg||!!moi;drawWhy();drawCarn();if(pk)return;if(!vol&&!enGr){enGr=1;setTimeout(()=>{enGr=0;promo()},700)}if(R.haut>=4*FIN&&!toitVu()&&!vol&&!enToit){enToit=1;setTimeout(()=>{enToit=0;if(!toitVu()&&!document.querySelector('dialog[open]'))toit()},900)}
+  if(view==='jour')drawDay();if(view==='journal')drawLog();if(view==='succes')drawSuc();if(view==='boutique')drawBou();if($('dCa').open)drawCamp();$('boN').textContent=nf(solde());$('bourse').setAttribute('aria-label',`${pl(solde(),'pièce')}, ouvrir la boutique`);if(view==='niveau')drawNiv();if(view==='regles'){$('rMin').textContent=rule().min;$('rJok').textContent=rule().jok;drawVac()}pastille();
 }
 function drawDay(){
   if(cur>today)cur=today;if(cur<cfg.start)cur=cfg.start;
@@ -508,12 +508,12 @@ $('suL').onclick=e=>{const k=e.target.closest('button')?.dataset.s,b=k&&succes()
   $('dSc').showModal();$('dSc').scrollTop=0;cadres($('suF'))};
 $('suX').onclick=()=>$('dSc').close();
 /* ---- la boutique : les pièces sont recalculées depuis le journal, seuls les achats sont enregistrés (cfg.achats) ---- */
-const PIECE=$('bourse').querySelector('svg').outerHTML,gagne=()=>{const g=Boutique.GAINS;return R.valid*g.jour+Math.floor(R.haut/10)*g.camp+Math.floor(R.haut/FIN)*g.sommet+(R.haut>=4*FIN?g.toit:0)+obtenus().length*g.medaille+R.envP*g.envie};
+const PIECE=$('bourse').querySelector('svg').outerHTML,gagne=()=>{const g=Boutique.GAINS;return R.valid*g.jour+Math.floor(R.haut/10)*g.camp+Math.floor(R.haut/FIN)*g.sommet+(R.haut>=4*FIN?g.toit:0)+obtenus().length*g.medaille+R.envP*g.envie+R.l*g.niveau+Grades.pieces(R.l)};
 const solde=()=>cfg&&R?Math.max(0,gagne()-Object.values(cfg.achats||{}).reduce((a,p)=>a+p,0)):0;
-function possede(a){return!a||a.prix===0||joue()&&!!R&&(a.prix?!!cfg.achats&&a.id in cfg.achats:obtenus().some(b=>b.id===a.med))}
+function possede(a){return!a||a.prix===0||joue()&&!!R&&(a.prix?!!cfg.achats&&a.id in cfg.achats:a.grade!==undefined?Grades.grade(R.l)>=a.grade:obtenus().some(b=>b.id===a.med))}
 /* la tenue, sans ce qui n'appartient pas au joueur */
 function porte(o){const t=Grimpeur.lire(o);for(const k in t)if(!possede(Boutique.article(k,t[k])))t[k]=0;return t}
-const secret=a=>!possede(a)&&R.haut<a.des,met=(a,o)=>({...o,[a.k]:a.v});
+const secret=a=>!possede(a)&&(a.grade!==undefined?Grades.grade(R.l)<a.grade-1:R.haut<a.des),met=(a,o)=>({...o,[a.k]:a.v});
 function vitrine(a,o){ /* l'article seul pour la liste (sans o), ou essayé sur le grimpeur */
   const t=met(a,o||{...porte(cfg.look),c:0});
   if(a.k==='c'&&!o)return`<svg class="de"><g>${Grimpeur.ami(a.v)}</g></svg>`;
@@ -525,7 +525,7 @@ function vitrine(a,o){ /* l'article seul pour la liste (sans o), ou essayé sur 
 }
 function drawBou(){
   const s=solde(),g=Boutique.GAINS,ici=porte(cfg.look);$('boT').innerHTML=`${PIECE}<b class="num">${nf(s)}</b> ${s>1?'pièces':'pièce'}`;
-  $('boG').innerHTML=[['Journée réussie',g.jour],['Nouveau camp',g.camp],['Nouvelle médaille',g.medaille],['Sommet',g.sommet],['Le Toit du monde, au jour 480',g.toit],...(quests.some(add_)?[['Envie passée',g.envie]]:[])].map(([n,p])=>`<li><b class="num">+${p}</b> ${n}</li>`).join('');
+  $('boG').innerHTML=[['Journée réussie',g.jour],['Nouveau niveau',g.niveau],['Nouveau grade, et 100 de plus à chaque grade',100],['Nouveau camp',g.camp],['Nouvelle médaille',g.medaille],['Sommet',g.sommet],['Le Toit du monde, au jour 480',g.toit],...(quests.some(add_)?[['Envie passée',g.envie]]:[])].map(([n,p])=>`<li><b class="num">+${p}</b> ${n}</li>`).join('');
   $('boL').innerHTML=Boutique.RAYONS.map(r=>`<h3>${r.nom}</h3>${r.quoi?`<p class="mute">${r.quoi}</p>`:''}${r.nom==='Campement'?'<button type="button" class="alt plein" data-camp>Voir mon camp</button>':''}${cartes(r.l,ici)}`).join('');
   cadres($('boL'));
 }
@@ -610,7 +610,7 @@ $('vaL').onclick=e=>{const b=e.target.closest('button');if(!b||!ok())return;cons
   toast(v.from<=today?'Tes vacances se terminent ce soir':'Vacances annulées',()=>{cfg={...cfg,vac:avant};save();draw()})};
 
 /* ---- la cérémonie du Toit du monde, au jour 480 : une fois par partie (ascension.toit), puis depuis le journal ---- */
-let enToit=0,toR=0;const TOIT='ascension.toit',toitVu=()=>{try{const v=localStorage.getItem(TOIT);return v===idCar()||v==='non'}catch{return true}}; /* « non » : jamais en automatique (tests) */
+let enToit=0,toR=0,enGr=0;const TOIT='ascension.toit',toitVu=()=>{try{const v=localStorage.getItem(TOIT);return v===idCar()||v==='non'}catch{return true}}; /* « non » : jamais en automatique (tests) */
 function duree_(a,b){const n=Math.round((dt(b)-dt(a))/864e5),mo=Math.round(n/30.4);return n<60?pl(n,'jour'):mo<12?`${mo} mois`:`${Math.floor(mo/12)} an${mo>=24?'s':''}${mo%12?` et ${mo%12} mois`:''}`}
 function toit(){
   if(!joue()||R.haut<4*FIN)return;try{localStorage.setItem(TOIT,idCar())}catch{}
@@ -634,6 +634,35 @@ function feux(){
     g.globalAlpha=1;toR=requestAnimationFrame(tour)};tour();
 }
 $('dTo').onclick=e=>{const b=e.target.closest('[data-o]');if(b)etapeTo(+b.dataset.o)};$('toGo').onclick=()=>$('dTo').close();$('dTo').onclose=()=>cancelAnimationFrame(toR);$('toV').onclick=toit;
+
+/* ---- mon niveau et les grades (grades.js) ---- */
+const xpJour=()=>{const W=Math.max(1,Math.min(28,Math.round((dt(today)-dt(cfg.start))/864e5)));let s=0;for(let i=1;i<=W;i++)s+=R.log[add(today,-i)]?.gain||0;return s/W};
+const OBJ_G={3:'o7',6:'g3',9:'x1',10:'k11',11:'t5'}; /* l'objet qui vient avec le premier grade de chaque couleur */
+const recompense=i=>[`+${nf(Grades.gain(i))} pièces`,...(OBJ_G[i]?[Boutique.TOUT.find(a=>a.id===OBJ_G[i]).nom]:[])].join(' et ');
+function drawNiv(){
+  const l=R.l,i=Grades.grade(l),g=Grades.G[i],c=Grades.T[g.t],s=Grades.G[i+1],o=porte(cfg.look),av=R.xp-tot(l),pas=tot(l+1)-tot(l);
+  $('nvS').style.setProperty('--g1',c.g1);$('nvS').style.setProperty('--g2',c.g2);
+  $('nvR').innerHTML=`${Grades.insigne(i,'h')}<div><small>Grade ${c.n} · ${i+1} sur ${Grades.G.length}</small><b>${g.nom}</b></div>`;
+  $('nvM').setAttribute('viewBox',o.c?'-58 -60 104 68':'-30 -60 76 68');$('nvM').innerHTML=Grimpeur.marche(o);$('nvO').innerHTML=Grades.socle(g.t);
+  $('nvN').textContent=`Niveau ${l}`;$('nvX').textContent=`${nf(av)} / ${nf(pas)} XP vers le niveau ${l+1}`;$('nvB').style.width=Math.round(av/pas*100)+'%';
+  if(s){const xr=tot(s.niv)-R.xp,v=xpJour(),j=v>=1?Math.ceil(xr/v):0,p=Math.max(0,Math.min(1,(R.xp-tot(g.niv))/(tot(s.niv)-tot(g.niv))));
+    $('nvP').innerHTML=`${Grades.insigne(i+1,'p')}<div><h3>Prochain grade : ${s.nom}</h3><p>Au niveau <b>${s.niv}</b> : encore ${nf(xr)} XP${j?`, environ ${pl(j,'jour')} à ton rythme`:''}. Récompense : <b>${recompense(i+1)}</b>.</p><div class="mini"><i style="width:${Math.round(p*100)}%"></i></div></div>`}
+  else $('nvP').innerHTML=`${Grades.insigne(i,'p')}<div><h3>Tu as atteint le dernier grade</h3><p>Tes niveaux continuent de monter, sans fin, comme ta route.</p></div>`;
+  $('nvC').innerHTML=Grades.G.map((x,k)=>`<li class="${k<=i?'ok':'non'}${k===i?' ici':''}">${Grades.insigne(k,'c')}<div><b>${k>i+1?'Grade secret':x.nom}</b><span>Niveau ${x.niv}${k<=i+1?' · '+x.d:''}</span>${k&&k<=i+1?`<span class="re">${k<=i?'Gagné : ':''}${recompense(k)}</span>`:''}</div></li>`).join('');
+}
+const GR='ascension.grade';
+/* un nouveau grade : l'animation, une seule fois par grade. La première fois, présente les grades si on en a déjà un. */
+function promo(){
+  if(!joue()||!R)return;let v=null;try{v=localStorage.getItem(GR)}catch{return}if(v==='non')return;
+  const i=Grades.grade(R.l),[id,n]=(v||'').split('#'),vu=id===idCar()?+n:null;if(vu!==null&&i<=vu)return;
+  try{localStorage.setItem(GR,`${idCar()}#${i}`)}catch{}if(vu===null&&!i)return;if(document.querySelector('dialog[open]'))return;
+  const g=Grades.G[i];$('grE').innerHTML=Grades.insigne(i,'m');$('grK').textContent=vu===null?'Nouveau : les grades':'Nouveau grade';$('grT').textContent=g.nom;$('grD').textContent=g.d;
+  $('grR').textContent=vu===null?`Tu montes de grade avec ton niveau. Les ${pl(i,'grade')} déjà gagnés t'ont rapporté ${nf(Grades.pieces(R.l))} pièces.`:`Récompense : ${recompense(i)}, un nouvel insigne et un socle ${Grades.T[g.t].n}.`;
+  $('dGr').showModal();
+}
+$('grX').onclick=()=>$('dGr').close();$('grV').onclick=()=>{$('dGr').close();ouvreNiv()};
+const ouvreNiv=()=>{if(!joue())return;view='niveau';draw();scrollTo({top:innerWidth<900?$('hero').offsetHeight:0})};
+$('lvl').onclick=ouvreNiv;$('nvQ').onclick=()=>{view='jour';cur=today;draw()};
 
 /* ---- le bon retour : après plusieurs jours sans ouvrir le jeu (et sans rien cocher ailleurs), un accueil bienveillant.
    Le jour du retour est une « journée de reprise » (cfg.doux) : on ne peut pas redescendre ce soir-là. Une fois tous les 14 jours au plus. ---- */

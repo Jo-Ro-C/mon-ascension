@@ -1,7 +1,7 @@
 /* La route : une montagne vue de dessus, de la prairie (jour 0) au sommet (jour 120).
    Une zone fait dix jours. B : les quatre décors, trois zones chacun. ZONES : ce qu'on pose dans chaque zone.
    Une position se donne en jours (j) ou en altitude (a, en px depuis le bas). Lumière à gauche, ombre à droite. */
-window.vRoute='4.7';
+window.vRoute='4.8';
 const Route=(()=>{
 const P=(d,f,x='')=>`<path d="${d}" fill="${f}" ${x}/>`,C=(x,y,r,f,o='')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${o}/>`,L=(d,s,w,x='')=>`<path d="${d}" fill="none" stroke="${s}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${x}/>`;
 const G=(x,y,s,c)=>`<g transform="translate(${x} ${y}) scale(${s})">${c}</g>`,E=(x,y,a,b,f,o='')=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${f}" ${o}/>`;
@@ -129,9 +129,11 @@ const voileSol=(n=0)=>{const[a,b,c]=TOILE[n];return'<g class="voile-sol">'+P('M-
 const ETOILE='M0,-5.2L1.5,-1.7L5.2,-1.5L2.3,.9L3.3,4.5L0,2.4L-3.3,4.5L-2.3,.9L-5.2,-1.5L-1.5,-1.7Z';
 const SIGNE=[null,n=>P(ETOILE,n%3?'#ffe36a':'#fff','stroke="#2a1f6b" stroke-width="1.6" stroke-linejoin="round" paint-order="stroke"'),
   n=>{const c=['#ff7aa8','#ffffff','#ffc52e','#c48bff'][n%4];return[0,1,2,3,4].map(i=>{const a=i*1.2566-1.57;return C((3.1*Math.cos(a)).toFixed(1),(3.1*Math.sin(a)).toFixed(1),2.7,c,'stroke="#235c34" stroke-width="1.4" paint-order="stroke"')}).join('')+[0,1,2,3,4].map(i=>{const a=i*1.2566-1.57;return C((3.1*Math.cos(a)).toFixed(1),(3.1*Math.sin(a)).toFixed(1),2.6,c)}).join('')+C(0,0,2.1,c==='#ffc52e'?'#e2452c':'#ffb02e')},
-  ()=>C(0,0,6.6,'#1f5f9c')+L('M0,-5V5M-4.3,-2.5L4.3,2.5M-4.3,2.5L4.3,-2.5M-1.6,-4.4L0,-3L1.6,-4.4M-1.6,4.4L0,3L1.6,4.4','#fff',1.4),null];
+  ()=>C(0,0,6.6,'#1f5f9c')+L('M0,-5V5M-4.3,-2.5L4.3,2.5M-4.3,2.5L4.3,-2.5M-1.6,-4.4L0,-3L1.6,-4.4M-1.6,4.4L0,3L1.6,4.4','#fff',1.4),null,
+  n=>{const c=['#ffd6f5','#9ff0ff','#ffffff'][n%3];return C(0,0,6,c,'opacity=".25"')+P('M0,-6L1.600,-1.600L6,0L1.600,1.600L0,6L-1.600,1.600L-6,0L-1.600,-1.600Z',c,'stroke="#2a1660" stroke-width="1.300" stroke-linejoin="round" paint-order="stroke"')}];
 function trait(n,q,x,bord){
   const d=k=>'M'+q.map(p=>`${(p.x+p.u*k).toFixed(1)},${(p.y+p.v*k).toFixed(1)}`).join('L'),t=(k,c,w,cap='round')=>`<path class="fait" d="${d(k)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="${cap}" stroke-linejoin="round" ${x}/>`;
+  if(n===5)return t(0,'#1a0f3a',11)+t(0,'#8b55d6',7)+t(0,'#ff9ad8',2.400);
   if(n===4)return t(0,'#2a1230',18,'butt')+['#e0324a','#ff8a1f','#ffd92e','#2fb36a','#2f8fe0','#8b55d6'].map((c,i)=>t((i-2.5)*2.6,c,2.9)).join('');
   const[a,b]=[[bord,'#ffc52e'],['#2a1f6b','#6d5ce8'],['#235c34','#6cc24a'],['#1f5f9c','#d9f2ff']][n];return t(0,a,10)+t(0,b,6.5);
 }

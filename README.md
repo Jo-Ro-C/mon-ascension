@@ -17,6 +17,7 @@ C'est un site statique. Par défaut, chaque partie reste sur l'appareil du joueu
 | `vol.js` | L'envol en parapente vers la montagne suivante |
 | `camp.js` | Le campement : abris (`ABRIS`), déco et un arrière-plan par décor (`LIEUX`), de jour et de nuit |
 | `boutique.js` | La boutique : ce que rapportent les pièces (`GAINS`), les articles et leurs prix (`RAYONS`) |
+| `grades.js` | Les grades (Débutant à Infini) : à quel niveau, leur famille de couleurs, leurs pièces (`pieces`), l'insigne et le socle dessinés |
 | `ambiance.js` | L'ambiance sonore (vent, pluie, oiseaux, grillons, feu), fabriquée par le navigateur. `ambiance()` dans `app.js` choisit les sons selon l'endroit ; le choix est gardé dans `ascension.son` |
 | `style.css` | Couleurs, polices et mise en page |
 | `app.js` | Les règles du jeu, l'affichage et la sauvegarde |
@@ -54,6 +55,7 @@ C'est un site statique. Par défaut, chaque partie reste sur l'appareil du joueu
 - `lieu()` dans `app.js` dit sur quelle montagne dessiner un jour. Le passage au jour suivant un sommet lance `senvoler()`.
 - La route n'a pas de fin : `Route.mont(m)` donne la montagne m ; au-delà de la dernière (l'espace), elle la recopie avec ses couleurs tournées d'un cran (« galaxie 2 », « galaxie 3 »…). Utiliser toujours `Route.mont(m)`, jamais `Route.M[m]`.
 - Les envols : parapente (voile choisie), montgolfière au jour 600, fusée à partir du jour 720 (`toile` 9 dans `vol.js`). Dans l'espace, le grimpeur porte la tenue d'astronaute s'il n'a pas d'habit (`tenueIci`).
+- Mon niveau : la page `v-niveau` (`drawNiv`), ouverte en touchant le niveau. `promo()` montre un nouveau grade une fois (`ascension.grade` = partie#grade ; « non » le coupe, pour les tests). Chaque niveau rapporte `GAINS.niveau` pièces, chaque grade `Grades.gain(i)`. Les objets donnés par un grade sont les articles `{grade}` de la boutique (`OBJ_G` dans `app.js`) ; la lueur est la case `x` de la tenue.
 - La cérémonie du Toit du monde, au jour 480 : `toit()`, une fois par partie sur chaque appareil (`ascension.toit`), puis depuis le journal. Elle donne la médaille `r480`, 1 000 pièces (`GAINS.toit`), la voile dorée et le Bébé dragon. Les camps de « Mon camp » pour les nouvelles étapes sont dans `LIEUX` (`camp.js`).
 - `config()` dans `app.js` : la première configuration, en quatre étapes (accueil, grimpeur, objectifs, rythme), sans la route.
 - `LIM` : les limites des réglages.

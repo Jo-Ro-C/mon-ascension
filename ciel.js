@@ -1,6 +1,6 @@
 /* Après le volcan : trois étapes de 120 jours, au même format que les autres montagnes.
    Au-dessus des nuages (481 à 600), le ciel de nuit (601 à 720), puis l'espace (à partir de 721), qui recommence sans fin (Route.mont). */
-window.vCiel='4.7';
+window.vCiel='4.8';
 {
 const{P,C,L,G,E,S,V,TAILLE,mix}=Route.outils,{chemin,FIN}=Route,T=o=>Object.assign(TAILLE,o);
 const ETO='M0,-6L1.600,-1.600L6,0L1.600,1.600L0,6L-1.600,1.600L-6,0L-1.600,-1.600Z';
