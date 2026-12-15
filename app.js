@@ -1,5 +1,5 @@
 'use strict';
-window.vApp='4.5';
+window.vApp='4.6';
 {
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const CAT={corps:['Sport','#cf3519','<path d="M3 9v6M6.5 6.5v11M17.5 6.5v11M21 9v6M6.5 12h11"/>'],projet:['Travail','#2462c7','<path d="M4 20h16M6 16V9M11 16V4M16 16v-9"/>'],esprit:['Esprit','#7a3fb8','<path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1c3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14"/>'],vie:['Quotidien','#15795a','<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>'],addict:['Addiction','#b04a12','<path d="M10 14.500l-2.500 2.500a3.500 3.500 0 0 1-5-5l3-3M14 9.500l2.500-2.500a3.500 3.500 0 0 1 5 5l-3 3M8 3.500v2.500M3.500 8h2.500M16 20.500v-2.500M20.500 16h-2.500"/>']};
@@ -41,13 +41,13 @@ function compute(){ /* pos : jour atteint sur la route. Une journée validée fa
   let xp=0,run=0,rec=0,valid=0,pos=0,haut=0,av=0,envies=0,envP=0;const log={},par={},A=quests.filter(add_),T=Object.fromEntries(A.map(q=>[q.id,{s:0,rec:0,xp:0,jours:0,bonus:0,releve:0,chute:false}]));
   for(let d=cfg.start,n=0;d<=today&&n<9000;d=add(d,1),n++){
     const D=days[d]||{},dn=Object.values(D.done||{}),r=pick(cfg.rules,d),gain=dn.reduce((a,e)=>a+e.xp,0);
-    const need=Math.min(r.min,quests.filter(q=>planned(q,d)).length),miss=Math.max(0,need-dn.length),rest=r.rest.includes(wd(d)),vac=!!vacance(d),free=rest||vac||!!D.off||d===cfg.start;
+    const need=Math.min(r.min,quests.filter(q=>planned(q,d)).length),miss=Math.max(0,need-dn.length),rest=r.rest.includes(wd(d)),vac=!!vacance(d),doux=!!cfg.doux?.includes(d),free=rest||vac||doux||!!D.off||d===cfg.start;
     let bon=0;for(const q of A){if(!active(q,d))continue;const e=T[q.id];if(D.count?.[q.id]){e.s=0;e.chute=true}else if(d<today){e.s++;e.jours++;e.rec=Math.max(e.rec,e.s);if(e.chute&&e.s===7){e.releve++;e.chute=false}if(e.s%q.goal===0)e.bonus++;const x=q.xp+(e.s%q.goal?0:BONUS[q.goal]);e.xp+=x;bon+=x}}
     let en=0;for(const i in D.count||{})if(i.startsWith('env-'))en+=D.count[i];envies+=en;envP+=Math.min(en,ENV_MAX);
     xp+=gain+bon;av=pos;const camp=pos-pos%10;
     if(!miss&&dn.length){pos++;run++;valid++;rec=Math.max(rec,run);haut=Math.max(haut,pos);par[pos]=d}
     else if(d<today&&miss&&!free){pos=camp;run=0}
-    log[d]={gain,bon,need,n:dn.length,miss,rest,vac,off:!!D.off,free,r,av,pos,camp,st:miss?(d===today||free?'free':'miss'):dn.length?'ok':'free'};
+    log[d]={gain,bon,need,n:dn.length,miss,rest,vac,doux,off:!!D.off,free,r,av,pos,camp,st:miss?(d===today||free?'free':'miss'):dn.length?'ok':'free'};
   }
   const l=lev(xp),g=log[today],but=g.pos>g.av||!g.need?g.pos:g.av+Math.min(1,g.n/g.need);
   return{xp,l,base:tot(l),size:100+25*l,run,rec,valid,pos,haut,par,but,log,tenir:T,envies,envP,f:(xp-tot(l))/(100+25*l)};
@@ -124,13 +124,13 @@ function clean(o){ /* relit une sauvegarde en ne gardant que ce qui est valide ;
     for(const[i,n]of Object.entries(D.count||{}))if(Number(n)>0)count[i]=int(n,1,1e6,1);
     const k={};for(const[i,t]of Object.entries(D.k||{}))if(heure(t).t)k[i]=t;
     days[d]={done,count,...(D.off?{off:true}:{}),...(WHY.has(D.w)?{w:D.w}:{}),k}}
-  return{cfg:{start:o.cfg.start>today?today:o.cfg.start,rules,gid:txt(o.cfg.gid,40),gen:int(o.cfg.gen,0,1e9,0),...(o.cfg.raz?{raz:true}:{}),...(o.cfg.look?{look:Grimpeur.lire(o.cfg.look)}:{}),...vacs(o.cfg.vac),...union(Object.fromEntries(Object.entries(o.cfg.achats||{}).filter(([i,p])=>/^[a-z]\d{1,3}$/.test(i)&&int(p,0,1e5,-1)>=0).map(([i,p])=>[i,int(p,0,1e5,0)]))),...heure(o.cfg.t)},quests,days};
+  return{cfg:{start:o.cfg.start>today?today:o.cfg.start,rules,gid:txt(o.cfg.gid,40),gen:int(o.cfg.gen,0,1e9,0),...(o.cfg.raz?{raz:true}:{}),...(o.cfg.look?{look:Grimpeur.lire(o.cfg.look)}:{}),...vacs(o.cfg.vac),...(Array.isArray(o.cfg.doux)&&o.cfg.doux.some(isDay)?{doux:[...new Set(o.cfg.doux.filter(isDay))].sort().slice(-30)}:{}),...union(Object.fromEntries(Object.entries(o.cfg.achats||{}).filter(([i,p])=>/^[a-z]\d{1,3}$/.test(i)&&int(p,0,1e5,-1)>=0).map(([i,p])=>[i,int(p,0,1e5,0)]))),...heure(o.cfg.t)},quests,days};
 }
 const use=o=>{cfg=o.cfg;quests=o.quests;days=o.days;repere()};
 function boot(){
   live=true;let raw=null;try{raw=localStorage.getItem(KEY)}catch{note("Ton navigateur bloque l'enregistrement : ta partie ne sera pas gardée.")}
   if(raw){let o=null;try{o=clean(JSON.parse(raw))}catch{}if(o){use(o);if(!cfg.gid){cfg={...cfg,gid:uid()};ecrire()}}else{try{localStorage.setItem(KEY+'.illisible',raw)}catch{}note('Ta partie enregistrée est illisible. Restaure une sauvegarde depuis « Règles » ou recommence.')}}
-  navigator.storage?.persist?.().catch(()=>{});draw();veille();
+  navigator.storage?.persist?.().catch(()=>{});draw();veille();retour();
   if(lireCpt())charger().catch(()=>{souci='Hors ligne : tes changements partiront au retour de la connexion.';majCompte()});
 }
 addEventListener('storage',e=>{if(e.key===KEY&&e.newValue&&!picking){try{const o=clean(JSON.parse(e.newValue));if(o){use(o);draw()}}catch{}}});
@@ -217,8 +217,9 @@ function drawDay(){
   let t,s;
   if(pass){const so=isT&&g.pos%FIN===0&&g.pos;const pi=` et +${Boutique.GAINS.jour} pièces`;t=so?'Sommet atteint !':isT?`Jour ${g.pos} atteint`:'Journée validée';s=`${pl(g.n,'objectif')} ${g.n>1?'faits':'fait'}, +${g.gain} XP${g.st==='ok'?pi:''}.${isT?" Les objectifs en plus rapportent toujours de l'XP.":''}`;if(so&&so<M.length*FIN)s=`${pl(g.n,'objectif')} ${g.n>1?'faits':'fait'}, +${g.gain} XP${pi}. Ton parapente est prêt : valide ta prochaine journée pour t'envoler.`;else if(isT&&g.st==='ok'){const p=arrivee();if(p?.d)s+=` À ce rythme, tu arrives au sommet vers le ${quand(p.d)}.`}}
   else if(!g.need){t='Rien à valider';s='Aucun objectif prévu : tu restes où tu es.'}
-  else if(isT){t=`Encore ${pl(g.miss,'objectif')} pour atteindre le jour\u00a0${g.av+1}`;s=g.off?'Joker posé : tu ne redescendras pas ce soir.':g.vac?`En vacances jusqu'au ${quand(vacance(cur).to,1)} : tu ne redescends pas. Si tu fais tes objectifs, tu montes quand même.`:g.rest?"Jour de repos : tu ne redescendras pas si tu t'arrêtes là.":g.free?'Premier jour : rien à perdre ce soir, prends tes marques.':g.av&&g.av%FIN===0&&R.haut===g.av&&g.av<M.length*FIN?"Tu es au sommet et ton parapente est prêt. Valide ta journée pour t'envoler.":g.av>g.camp?`Sinon tu redescends ${camp(g.camp)} à minuit.`:`Tu es ${camp(g.camp)} : tu ne peux pas descendre plus bas.`}
-  else{t=`${g.n} sur ${g.need} ${g.need>1?'objectifs':'objectif'}`;s=g.off?'Joker posé : tu es resté où tu étais.':g.vac?'En vacances : tu es resté où tu étais.':g.rest?'Jour de repos : tu es resté où tu étais.':g.free?'Premier jour : rien de perdu.':`${g.av>g.pos?`Tu es redescendu ${camp(g.pos)}.`:`Tu es resté ${camp(g.pos)}.`} Coche ce que tu as oublié de valider.`}
+  else if(isT){t=`Encore ${pl(g.miss,'objectif')} pour atteindre le jour\u00a0${g.av+1}`;s=g.off?'Joker posé : tu ne redescendras pas ce soir.':g.vac?`En vacances jusqu'au ${quand(vacance(cur).to,1)} : tu ne redescends pas. Si tu fais tes objectifs, tu montes quand même.`:g.doux?'Journée de reprise : tu ne redescendras pas ce soir. Fais ce que tu peux, en commençant par le plus facile.':g.rest?"Jour de repos : tu ne redescendras pas si tu t'arrêtes là.":g.free?'Premier jour : rien à perdre ce soir, prends tes marques.':g.av&&g.av%FIN===0&&R.haut===g.av&&g.av<M.length*FIN?"Tu es au sommet et ton parapente est prêt. Valide ta journée pour t'envoler.":g.av>g.camp?`Sinon tu redescends ${camp(g.camp)} à minuit.`:`Tu es ${camp(g.camp)} : tu ne peux pas descendre plus bas.`}
+  else{t=`${g.n} sur ${g.need} ${g.need>1?'objectifs':'objectif'}`;s=g.off?'Joker posé : tu es resté où tu étais.':g.vac?'En vacances : tu es resté où tu étais.':g.doux?'Journée de reprise : tu es resté où tu étais.':g.rest?'Jour de repos : tu es resté où tu étais.':g.free?'Premier jour : rien de perdu.':`${g.av>g.pos?`Tu es redescendu ${camp(g.pos)}.`:`Tu es resté ${camp(g.pos)}.`}`}
+  if(!isT)s+=' Une journée passée ne se modifie plus.';
   if(isT&&y&&y.st==='miss'&&y.av>y.pos)s+=` Hier : ${y.n} sur ${y.need}, retour ${camp(y.pos)}.`;
   $('gT').textContent=t;$('gS').textContent=s;
   const doneOn={};for(const d in days)for(const q in days[d].done||{})doneOn[q]=d;
@@ -235,27 +236,27 @@ function drawDay(){
     if(!r){r=document.createElement('li');r.dataset.id=q.id;r.innerHTML=`<button class="ck"><span class="w"></span><span style="flex:1"><b></b><span class="sub mute"></span><span class="m" style="display:block"><i></i></span></span></button><button class="plus"></button><button class="chr"></button><button class="more"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></button>`;rows.set(q.id,r)}
     const dn=done[q.id],c=(D.count||{})[q.id]||0,k=r.querySelector.bind(r);
     const sig=q.cat+!!dn;if(r.dataset.s!==sig){r.dataset.s=sig;k('.w').innerHTML=icon(q.cat,dn)}
-    r.className=dn?'done':'';k('.ck').id='ck-'+q.id;k('.ck').setAttribute('aria-pressed',!!dn);k('b').textContent=q.name;
+    r.className=(dn?'done':'')+(isT?'':' passe');k('.ck').setAttribute('aria-disabled',!isT);k('.ck').id='ck-'+q.id;k('.ck').setAttribute('aria-pressed',!!dn);k('b').textContent=q.name;
     k('.sub').innerHTML=`<span class="xpv">+${Number(dn?dn.xp:q.xp)} XP</span>${q.goal?` · ${dn?q.goal:c} / ${Number(q.goal)} ${esc(q.unit||'')}`:duree(q)?` · ${fmtD(duree(q))}`:''}${!q.goal&&sch(q,cur).once?' · une seule fois':''}`;
     k('.m').hidden=!q.goal||!!dn;k('.m i').style.width=q.goal?Math.min(100,c/q.goal*100)+'%':0;
-    k('.plus').hidden=!q.goal||!!dn;k('.plus').textContent='+'+(q.step||1);k('.plus').setAttribute('aria-label',`Ajouter ${q.step||1} à ${q.name}`);k('.more').setAttribute('aria-label','Modifier '+q.name);ligneC(r,q,dn);
+    k('.plus').hidden=!q.goal||!!dn||!isT;k('.plus').textContent='+'+(q.step||1);k('.plus').setAttribute('aria-label',`Ajouter ${q.step||1} à ${q.name}`);k('.more').setAttribute('aria-label','Modifier '+q.name);ligneC(r,q,dn);
     if($('list').children[i]!==r)$('list').insertBefore(r,$('list').children[i]||null);
   });
   const used=Object.keys(days).filter(d=>d>=cfg.start&&d.slice(0,7)===cur.slice(0,7)&&days[d].off).length,left=Math.max(0,g.r.jok-used);
-  $('joker').hidden=!g.off&&(pass||g.free||!g.need);$('joker').disabled=!g.off&&!left;$('joker').textContent=g.off?'Retirer le joker':left?`Poser un joker (reste ${left})`:'Plus de joker ce mois-ci';
+  $('joker').hidden=!isT||!g.off&&(pass||g.free||!g.need);$('joker').disabled=!g.off&&!left;$('joker').textContent=g.off?'Retirer le joker':left?`Poser un joker (reste ${left})`:'Plus de joker ce mois-ci';
 }
 function drawAdd(l){ /* une carte par addiction, avec son compteur à elle */
   const isT=cur===today;$('adds').hidden=!l.length&&tabJ!=='addict';
   $('addL').innerHTML=l.map(q=>{
     const e=R.tenir[q.id],k=!!days[cur]?.count?.[q.id],reste=q.goal-e.s%q.goal,b=`+${BONUS[q.goal]} XP`;
     const p=!isT?(k?'Tu as craqué ce jour-là.':`Journée tenue, +${q.xp} XP.`):k?'Tu as craqué aujourd\'hui. Nouveau départ dès demain.':!e.s?'Journée en cours : elle se valide toute seule à minuit.':reste===q.goal?`Bonus de ${b} gagné ! Le prochain dans ${pl(reste,'jour')}.`:`Encore ${pl(reste,'jour')} avant ton bonus de ${b}.`;
-    return`<li class="${k?'non':''}">${icon('addict')}<div><b>${esc(q.name)}</b>${isT?`<p class="cpt"><strong class="num">${nf(e.s)}</strong> ${e.s>1?'jours tenus':'jour tenu'}${e.rec>e.s?`<span class="mute"> · record ${nf(e.rec)}</span>`:''}</p>${q.cout?`<p class="eco"><b class="num">${euros(e.jours*q.cout)}</b> économisés${offrir(e.jours*q.cout)?`, de quoi t'offrir ${offrir(e.jours*q.cout)}`:''}</p>`:''}<span class="m" aria-hidden="true"><i style="width:${k?0:e.s&&reste===q.goal?100:(e.s%q.goal)/q.goal*100}%"></i></span>`:''}<p class="mute">${p}</p>${isT&&!k?`<button class="go" data-n="${q.id}">${enCours()?.id===q.id?'Reprendre ma pause':"J'ai envie de craquer"}</button>`:''}<button class="alt" data-k="${q.id}">${k?(isT?"Annuler, j'ai tenu":"Finalement, j'ai tenu"):isT?"J'ai craqué":"J'ai craqué ce jour-là"}</button></div><button class="more" data-e="${q.id}" aria-label="Modifier ${esc(q.name)}"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></button></li>`}).join('');
+    return`<li class="${k?'non':''}">${icon('addict')}<div><b>${esc(q.name)}</b>${isT?`<p class="cpt"><strong class="num">${nf(e.s)}</strong> ${e.s>1?'jours tenus':'jour tenu'}${e.rec>e.s?`<span class="mute"> · record ${nf(e.rec)}</span>`:''}</p>${q.cout?`<p class="eco"><b class="num">${euros(e.jours*q.cout)}</b> économisés${offrir(e.jours*q.cout)?`, de quoi t'offrir ${offrir(e.jours*q.cout)}`:''}</p>`:''}<span class="m" aria-hidden="true"><i style="width:${k?0:e.s&&reste===q.goal?100:(e.s%q.goal)/q.goal*100}%"></i></span>`:''}<p class="mute">${p}</p>${isT&&!k?`<button class="go" data-n="${q.id}">${enCours()?.id===q.id?'Reprendre ma pause':"J'ai envie de craquer"}</button>`:''}${k&&!isT?'':`<button class="alt" data-k="${q.id}">${k?"Annuler, j'ai tenu":isT?"J'ai craqué":"J'ai craqué ce jour-là"}</button>`}</div><button class="more" data-e="${q.id}" aria-label="Modifier ${esc(q.name)}"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></button></li>`}).join('');
   $('addV').hidden=!!l.length;
 }
 let craque=null;
 function craquer(q,d,oui){const D={...days[d],count:{...days[d]?.count}};if(oui)D.count[q.id]=1;else delete D.count[q.id];setDay(d,D)}
 $('addL').onclick=e=>{const b=e.target.closest('button');if(!b)return;const q=quests.find(x=>x.id===(b.dataset.k||b.dataset.e||b.dataset.n));if(b.dataset.n)return tenir(q);if(b.dataset.e)return edit(q);
-  if(days[cur]?.count?.[q.id]){craquer(q,cur,false);return toast('Compteur rétabli')}
+  if(days[cur]?.count?.[q.id]){if(cur<today)return;craquer(q,cur,false);return toast('Compteur rétabli')}
   craque=[q,cur];$('crP').textContent=`Ça arrive, et le noter est déjà un bon réflexe. Le compteur « ${q.name} » repart à 0${cur===today?'':' à partir de ce jour-là'}. ${cur===today?'Tu gardes ton XP, ton record et ta place sur la route.':"L'XP gagnée ce jour-là et le bonus lié sont recalculés. Ta place sur la route ne bouge pas."}`;$('dCr').showModal()};
 $('crN').onclick=()=>$('dCr').close();$('crO').onclick=()=>{$('dCr').close();const[q,d]=craque;craquer(q,d,true);toast('Compteur remis à 0',()=>craquer(q,d,false))};
 /* ---- « J'ai envie de craquer » : dix minutes à laisser passer. L'heure de départ est gardée sur l'appareil, pour que la pause continue même téléphone verrouillé ---- */
@@ -312,7 +313,7 @@ function drawBil(fait=''){
   const l=semL,S=semaine(l),P=joues(add(l,-7)).length>2?semaine(add(l,-7)):null,fin=add(l,6),J=o=>fmt(o,{day:'numeric',month:'long'}),a=R.log[S.j[0]],z=R.log[S.j.at(-1)],enC=S.j.includes(today)&&z.st!=='ok';
   $('biD').textContent=`Du ${l.slice(0,7)===fin.slice(0,7)?+l.slice(8):J(l)} au ${J(fin)}`;$('biA').disabled=l<=lundi(cfg.start);$('biZ').disabled=l>=lundi(today);
   $('biT').textContent=S.ok>=7?'Semaine parfaite !':S.ok>=5?'Belle semaine !':S.ok>=3?'Tu avances bien':S.ok?`${pl(S.ok,'jour')} ${S.ok>1?'réussis':'réussi'}, c'est déjà ça`:enC&&S.j.length<3?'La semaine commence':'Semaine difficile, on repart';
-  $('biJ').innerHTML=WK.map((w,i)=>{const d=add(l,i),g=R.log[d],s=!g?'':g.st==='ok'?'ok':d===today?'now':g.st==='miss'?'miss':'free';return`<li class="${s}" aria-label="${WN[i]} : ${{ok:'réussi',miss:'raté',free:g?.off?'joker':g?.vac?'vacances':g?.rest?'repos':'sans risque',now:'en cours'}[s]||'non joué'}"><span>${w}</span><i>${s==='ok'?'<svg viewBox="0 0 24 24"><path d="M5 12.500l5 5L19.500 7"/></svg>':s==='miss'?'<svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg>':''}</i></li>`}).join('');
+  $('biJ').innerHTML=WK.map((w,i)=>{const d=add(l,i),g=R.log[d],s=!g?'':g.st==='ok'?'ok':d===today?'now':g.st==='miss'?'miss':'free';return`<li class="${s}" aria-label="${WN[i]} : ${{ok:'réussi',miss:'raté',free:g?.off?'joker':g?.vac?'vacances':g?.doux?'reprise':g?.rest?'repos':'sans risque',now:'en cours'}[s]||'non joué'}"><span>${w}</span><i>${s==='ok'?'<svg viewBox="0 0 24 24"><path d="M5 12.500l5 5L19.500 7"/></svg>':s==='miss'?'<svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg>':''}</i></li>`}).join('');
   const dx=P?S.xp-P.xp:0;
   $('biS').innerHTML=[[`${S.ok} / ${S.j.length}`,S.j.length>1?'jours réussis':'jour réussi'],[nf(S.xp),`XP${P&&!enC?`, ${dx>=0?`${nf(dx)} de plus`:`${nf(-dx)} de moins`} que la semaine d'avant`:''}`],[`${a.av} → ${z.pos}`,'ta place sur la route, en jours']].map(([n,t])=>`<div><b class="num">${n}</b><span class="mute">${t}</span></div>`).join('');
   const vit=S.obj.filter(o=>quests.some(q=>q.id===o.q.id&&active(q,today))),top=Object.entries(S.cat).sort((x,y)=>y[1]-x[1])[0],best=S.obj.filter(o=>o.p>1&&o.f===o.p).sort((x,y)=>y.p-x.p)[0],pire=vit.filter(o=>o.p-o.f>=2&&o.f/o.p<=.75).sort((x,y)=>x.f/x.p-y.f/y.p||y.p-x.p)[0];
@@ -426,7 +427,7 @@ function drawLog(){
   $('mT').textContent=fmt(month+'-01',{month:'long',year:'numeric'});$('mP').disabled=month<=cfg.start.slice(0,7);$('mN').disabled=month>=today.slice(0,7);
   let h=WK.map((w,i)=>`<span aria-label="${WN[i]}">${w}</span>`).join('');const a=month+'-01';for(let i=0;i<wd(a);i++)h+='<i></i>';
   const sum={};
-  for(let d=a;d.slice(0,7)===month;d=add(d,1)){const g=R.log[d],v=g?g.gain+g.bon:0,txt=!g?'':g.off?'joker':v?'+'+v:g.vac?'pause':g.rest?'repos':'0';
+  for(let d=a;d.slice(0,7)===month;d=add(d,1)){const g=R.log[d],v=g?g.gain+g.bon:0,txt=!g?'':g.off?'joker':v?'+'+v:g.vac?'pause':g.doux?'reprise':g.rest?'repos':'0';
     const va=!g&&d>today&&vacance(d);h+=`<button ${g?'':'disabled'} data-d="${d}" class="num ${g?g.st:''} ${d===today?'now':''} ${va?'vac':''}" aria-label="${fmt(d,{day:'numeric',month:'long'})}${g?`, ${g.n} sur ${g.need}, ${v} XP`:va?', en vacances':''}">${+d.slice(8)}<small>${txt||(va?'pause':'&nbsp;')}</small></button>`;
     if(g)for(const e of Object.values((days[d]||{}).done||{}))sum[e.c]=(sum[e.c]||0)+e.xp;if(g&&g.bon)sum.addict=(sum.addict||0)+g.bon}
   $('cal').innerHTML=h;const mx=Math.max(1,...Object.values(sum));
@@ -602,6 +603,24 @@ $('vaL').onclick=e=>{const b=e.target.closest('button');if(!b||!ok())return;cons
   cfg={...cfg,vac:v.from<=today?avant.map(x=>x===v?{...x,to:today}:x):avant.filter(x=>x!==v)};save();draw();
   toast(v.from<=today?'Tes vacances se terminent ce soir':'Vacances annulées',()=>{cfg={...cfg,vac:avant};save();draw()})};
 
+/* ---- le bon retour : après plusieurs jours sans ouvrir le jeu (et sans rien cocher ailleurs), un accueil bienveillant.
+   Le jour du retour est une « journée de reprise » (cfg.doux) : on ne peut pas redescendre ce soir-là. Une fois tous les 14 jours au plus. ---- */
+const OUV='ascension.ouvert';
+function retour(){
+  if(!joue()||!R)return;let l='';try{l=localStorage.getItem(OUV)||'';localStorage.setItem(OUV,today)}catch{return}
+  if(!isDay(l)||l>=today)return;const n=Math.round((dt(today)-dt(l))/864e5);if(n<3)return;
+  for(let d=add(l,1);d<today;d=add(d,1))if(Object.keys(days[d]?.done||{}).length||vacance(d))return;
+  const doux=cfg.start<today&&!(cfg.doux||[]).some(x=>x>add(today,-14));if(doux&&ok()){cfg={...cfg,doux:[...(cfg.doux||[]),today]};save();draw()}
+  const A=quests.filter(q=>add_(q)&&active(q,today));
+  $('reI').innerHTML=pantin(porte(cfg.look));$('reX').textContent=`Ça fait ${pl(n,'jour')}. Ce n'est pas grave : tout le monde décroche un jour. Ce qui compte, c'est de revenir.`;
+  $('reL').innerHTML=[`Tu es ${camp(R.pos)}${R.haut>R.pos?`, ton record reste le jour ${R.haut}`:''}. Ton XP, tes pièces et tes médailles sont intacts.`,
+    doux?"Aujourd'hui est une journée de reprise : tu ne peux pas redescendre ce soir.":'',
+    'Recommence par ton objectif le plus facile. Si ton programme te paraît trop lourd, allège-le.',
+    A.length?`Tes compteurs d'addiction ont continué. Si tu as craqué pendant ce temps, note-le sur la journée concernée.`:''].filter(Boolean).map(t=>`<li>${esc(t)}</li>`).join('');
+  if(!document.querySelector('dialog[open]'))$('dRe').showModal();
+}
+$('reGo').onclick=()=>$('dRe').close();$('reA').onclick=()=>{$('dRe').close();if(!ok())return;view='regles';chooser('keep');draw();up()};
+
 /* ---- pourquoi j'ai raté : la question vient sur l'accueil, la réponse sert au bilan ---- */
 function rates(){const l=[];if(!joue()||!R)return l;for(let i=1;i<=7;i++){const d=add(today,-i);if(d<cfg.start)break;if(R.log[d]?.st==='miss'&&!days[d]?.w)l.push(d)}return l}
 function drawWhy(){
@@ -662,7 +681,7 @@ let tt=0;
 function toast(t,undo){const e=$('toast'),b=e.lastElementChild;e.firstElementChild.textContent=t;b.hidden=!undo;b.onclick=()=>{e.classList.remove('on');undo()};e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),undo?5000:2600)}
 function setDay(d,v){const clean=v&&(v.off||v.w||Object.keys(v.done||{}).length||Object.keys(v.count||{}).length)?v:null;if(clean)days[d]=clean;else delete days[d];save();draw()}
 function mark(q,n,jour){ /* n : nouvelle quantité, ou undefined pour cocher / décocher ; jour : par défaut celui affiché */
-  if(!ok())return;const d=jour||cur,old=days[d],D={...old,done:{...old?.done},count:{...old?.count}},was=!!D.done[q.id],l=R.l,p=R.pos,va=R.valid,eus=obtenus().map(b=>b.id);
+  if(!ok())return;const d=jour||cur;if(!jour&&d!==today)return toast('Une journée passée ne se modifie plus.');const old=days[d],D={...old,done:{...old?.done},count:{...old?.count}},was=!!D.done[q.id],l=R.l,p=R.pos,va=R.valid,eus=obtenus().map(b=>b.id);
   if(n===undefined&&was){delete D.done[q.id];delete D.count[q.id]}
   else{if(n!==undefined)D.count[q.id]=n;if(n===undefined||n>=q.goal){D.done[q.id]={xp:q.xp,n:q.name,c:q.cat};if(q.goal)D.count[q.id]=Math.max(q.goal,n||0)}}
   setDay(d,D);const now=!!D.done[q.id],back=()=>setDay(d,old);{const C=lireC();if(now&&C&&C.id===q.id&&C.d===d){ecrireC(null);veille()}}
@@ -791,7 +810,7 @@ $('f').onsubmit=e=>{
   e.preventDefault();const mn=Math.floor(+$('fM').value),name=$('fN').value.trim(),goal=Math.floor(+$('fG').value),step=Math.floor(+$('fS').value),a=E.cat==='addict',cout=$('fP').value===''?0:+$('fP').value,err=!name?(a?'Donne-lui un nom.':'Donne un nom à ton objectif.'):a?(!(cout>=0&&cout<=1000)?'Indique un montant entre 0 et 1 000 €, ou laisse vide.':''):E.when==='some'&&!E.days.length?'Choisis au moins un jour.':E.type==='count'&&!(goal>=1&&step>=1)?'Indique une quantité et un pas supérieurs à 0.':E.type==='chrono'&&!(mn>=1&&mn<=600)?'Indique une durée entre 1 et 600 minutes.':'';
   $('fE').hidden=!err;$('fE').textContent=err;if(err)return;if(!ok())return;
   if(a){E.when='all';E.type='tick';E.xp=TENU}
-  const old=E.q,s={from:today,days:E.when==='some'?E.days:ALL,...(E.when==='once'?{once:true}:{})},q={id:old?.id||(a?'add-':'')+uid(),name,cat:E.cat,xp:a?old?.xp||TENU:E.xp,...(a?{goal:old?.goal||E.bonus,unit:'jours',step:1,...(cout>0?{cout:Math.round(cout*100)/100}:{})}:E.type==='count'?{goal,unit:$('fU').value.trim(),step}:E.type==='chrono'?{temps:mn}:devine(name)?{temps:0}:{}),from:old?.from||(cur<today&&!a?cur:today),plan:old?(old.plan||old.from):today,ts:old?.ts||Date.now()};
+  const old=E.q,s={from:today,days:E.when==='some'?E.days:ALL,...(E.when==='once'?{once:true}:{})},q={id:old?.id||(a?'add-':'')+uid(),name,cat:E.cat,xp:a?old?.xp||TENU:E.xp,...(a?{goal:old?.goal||E.bonus,unit:'jours',step:1,...(cout>0?{cout:Math.round(cout*100)/100}:{})}:E.type==='count'?{goal,unit:$('fU').value.trim(),step}:E.type==='chrono'?{temps:mn}:devine(name)?{temps:0}:{}),from:old?.from||today,plan:old?(old.plan||old.from):today,ts:old?.ts||Date.now()};
   if(!old)s.from=q.from;const h=(old?.sched||[]).filter(x=>x.from!==s.from),last=h.at(-1);
   q.sched=last&&!!last.once===!!s.once&&last.days.join()===s.days.join()?h:[...h,s];
   if(E.libre){let i=E.pi;if(i<0)i=pool.push({cat:q.cat})-1;Object.assign(pool[i],{n:q,name});chosen.add(i);panneau();$('dlg').close();$('pre'+i)?.focus();return}
@@ -925,6 +944,6 @@ $('iY').onclick=async()=>{const a=ask;ask=null;await a.prompt();offer()};$('iN')
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 /* ---- minuit ---- */
-const tick=()=>{const n=iso(new Date());if(n!==today){const t=cur===today;today=n;if(t)cur=n;draw()}};setInterval(tick,20000);document.addEventListener('visibilitychange',tick);
+const tick=()=>{const n=iso(new Date());if(n!==today){const t=cur===today;today=n;if(t)cur=n;draw();retour()}};setInterval(tick,20000);document.addEventListener('visibilitychange',tick);
 boot();
 }

@@ -47,6 +47,8 @@ C'est un site statique. Par défaut, chaque partie reste sur l'appareil du joueu
 - L'argent économisé : champ `cout` d'une addiction (euros par jour), multiplié par les jours tenus. `OFFRIR` : les équivalences.
 - L'arrivée prévue au sommet : `arrivee()`, au rythme réel des 28 derniers jours, descentes comprises.
 - Le carnet de route : seulement sur l'appareil, dans `ascension.carnet` (textes, rattachés à la partie par `gid` et `start`) et dans IndexedDB `ascension/photos` (photos réduites à 1280 px). Il est effacé par « Tout effacer » ; la copie en fichier en garde les textes.
+- Les journées passées ne se modifient plus : `mark()` refuse un jour autre qu'aujourd'hui (sauf la fin d'un chrono lancé la veille), le joker ne se pose que le jour même. Seul « J'ai craqué » peut être noté après coup.
+- Le bon retour : `retour()` compare la date d'ouverture gardée sur l'appareil (`ascension.ouvert`). Après 3 jours ou plus sans ouverture ni objectif coché, il accueille le joueur et fait du jour une journée de reprise (`cfg.doux`, sans descente possible), une fois tous les 14 jours au plus.
 - `B` dans `route.js` : les quatre décors, trente jours chacun. `ZONES` : ce qu'on pose dans chaque tranche de dix jours.
 - `lieu()` dans `app.js` dit sur quelle montagne dessiner un jour. Le passage au jour suivant un sommet lance `senvoler()`.
 - Après le jour 480, les jours continuent de compter mais le grimpeur reste au dernier sommet.

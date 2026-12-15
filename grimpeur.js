@@ -3,7 +3,7 @@
    et ce qui vient de la boutique : o habit, g sac spécial, r bâton, c compagnon, t trace, w voile (0 : rien de spécial) ;
    et son campement : e abri, f feu, l guirlande, n hamac, d drapeau (dessinés dans camp.js).
    Pour ajouter un choix, l'ajouter à la fin de sa liste : les numéros déjà enregistrés ne doivent pas bouger. */
-window.vGrimpeur='4.5';
+window.vGrimpeur='4.6';
 const Grimpeur=(()=>{
   const PEAU=[['Très claire','#fbd9bd'],['Claire','#f4bf95'],['Dorée','#dfa06f'],['Mate','#b97a4b'],['Foncée','#8a5433'],['Très foncée','#5c3824']];
   const CHEV=[['Noir','#241c1f'],['Brun','#4a2b1a'],['Châtain','#8a5a30'],['Blond','#e6b84f'],['Roux','#c4552a'],['Gris','#b9b6b8'],['Bleu','#3f6fe0'],['Rose','#e873a8']];

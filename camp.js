@@ -1,6 +1,6 @@
 /* Le campement : les abris, la déco et l'arrière-plan de chaque décor de la route.
    Chaque dessin a sa base en (0,0). Pour un abri, jour est le corps et nuit ce qui s'allume, dessiné par-dessus l'ombre de la nuit. */
-window.vCamp='4.5';
+window.vCamp='4.6';
 const Camp=(()=>{
   const{P,C,L,G,E,S,V,mix}=Route.outils,FIN=Route.FIN,sp=n=>(V[n]||S[n])(),fen=(x,y,w,h)=>P(`M${x},${y}h${w}v${h}h${-w}z`,'#ffe08a'),lueur=(x,y,r,o=.5)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="url(#lu)" opacity="${o}"/>`;
   /* dans l'ordre de Grimpeur.LISTES.e */
