@@ -73,7 +73,7 @@ const ZONES=[
  {f:[['fal',90.58,74],['cre',95.5]],o:[['chaletN',1,.95],['igloo',1,.8],['pitonN',4,1.3],['sapinN',20,1],['bonhomme',1,.8],['rocherN',9,1]],v:1},
  {f:[['cre',102.5],['fal',106.5,60]],o:[['lacG',1,1],['pitonN',8,1.5],['igloo',1,.8],['cristaux',3,.7],['sapinN',4,.9],['rocherN',12,1]],v:2},
  {f:[['cre',111.5]],o:[['pitonN',6,1.4],['cristaux',3,.7],['rocherN',12,.9],['fanions',1,.7]]}];
-const TAILLE={lac:[54,42],lacA:[54,42],lacG:[54,42],champ:[42,40],lavande:[42,40],pre:[42,40],ferme:[31,42],chaletN:[27,42],abri:[27,42],maison:[24,42],maisonB:[24,42],cabane:[24,42],eglise:[30,78],moulin:[22,66],arbre:[15,32],arbreF:[15,32],sapin:[15,50],sapinJ:[15,50],sapinN:[15,50],piton:[35,62],pitonP:[35,62],pitonN:[35,62],rocher:[17,21],rocherM:[17,21],rocherN:[17,21],congere:[31,22],igloo:[29,28],cerf:[20,54],fleurs:[18,20],touffe:[9,11],souche:[10,14],vache:[24,32],mouton:[14,18],foin:[15,18],barriere:[22,14],fanions:[36,50],cristaux:[24,62],bonhomme:[20,46],bouquetin:[20,50],renard:[26,26],feu:[12,28],champi:[19,32],cairn:[14,34]},PLAT=/^(lac|champ|lavande|pre$|congere|touffe|fleurs)/;
+const TAILLE={lac:[54,42],lacA:[54,42],lacG:[54,42],champ:[42,40],lavande:[42,40],pre:[42,40],ferme:[31,42],chaletN:[27,42],abri:[27,42],maison:[24,42],maisonB:[24,42],cabane:[24,42],eglise:[30,78],moulin:[22,66],arbre:[15,32],arbreF:[15,32],sapin:[15,50],sapinJ:[15,50],sapinN:[15,50],piton:[35,62],pitonP:[35,62],pitonN:[35,62],rocher:[17,21],rocherM:[17,21],rocherN:[17,21],congere:[31,22],igloo:[29,28],cerf:[20,54],fleurs:[18,20],touffe:[9,11],souche:[10,14],vache:[24,32],mouton:[14,18],foin:[15,18],barriere:[22,14],fanions:[36,50],cristaux:[24,62],bonhomme:[20,46],bouquetin:[20,50],renard:[26,26],feu:[12,28],champi:[19,32],cairn:[14,34]},PLAT={test:n=>TAILLE[n][2]||/^(lac|champ|lavande|pre$|congere|touffe|fleurs)/.test(n)};
 const hasard=g=>()=>{g=g+0x6d2b79f5|0;let t=Math.imul(g^g>>>15,1|g);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 function tache(x,y,rx,ry,h,f,o=''){const p=[];for(let n=0;n<9;n++){const t=n/9*2*Math.PI,r=.72+h()*.4;p.push([x+Math.cos(t)*rx*r,y+Math.sin(t)*ry*r])}const m=(a,b)=>`${((a[0]+b[0])/2).toFixed(0)},${((a[1]+b[1])/2).toFixed(0)}`;return P('M'+m(p[8],p[0])+p.map((q,n)=>`Q${q[0].toFixed(0)},${q[1].toFixed(0)} ${m(q,p[(n+1)%9])}`).join('')+'Z',f,o)}
 /* une ligne qui traverse la montagne et coupe le chemin au jour j ; elle penche à l'opposé du chemin pour ne le couper qu'une fois */
@@ -89,39 +89,54 @@ function falaise(b,Y,j,H,h,X0,X1){
   for(let x=X0;x<X1;n++){const w=13+h()*20,m=x+w*.55,A=x=>Y(f(x)),D=x=>Y(f(x)-ht(x));if(ht(x)>7||ht(x+w)>7)o+=P(`M${x.toFixed(1)},${A(x).toFixed(1)}L${m.toFixed(1)},${A(m).toFixed(1)}L${(m-3).toFixed(1)},${D(m-3).toFixed(1)}L${x.toFixed(1)},${D(x).toFixed(1)}Z`,'#fff',`opacity="${(.12+h()*.12).toFixed(2)}"`)+P(`M${m.toFixed(1)},${A(m).toFixed(1)}L${(x+w).toFixed(1)},${A(x+w).toFixed(1)}L${(x+w).toFixed(1)},${D(x+w).toFixed(1)}L${(m-3).toFixed(1)},${D(m-3).toFixed(1)}Z`,'#1c1430',`opacity="${(.08+h()*.12).toFixed(2)}"`);x+=w}
   return o+L('M'+pts(haut.filter(([x])=>ht(x)>3&&x<q.x)),b.le,6)+L('M'+pts(haut.filter(([x])=>ht(x)>3&&x>q.x)),b.le,6);
 }
-function riviere(b,Y,j,X0,X1,gel){
+/* une chute (eau ou lave) qui tombe d'une falaise, à dx du chemin */
+function chute(b,Y,j,H,dx,lave){
+  const{q,f}=ligne(j),x=q.x+dx,h=Y(f(x)-H*lisse((Math.abs(dx)-19)/62)*(.86+.14*Math.sin(x/23))),y=Y(f(x)),[a,c,d]=lave?['#ff7a1f','#ffd23f','#b3281d']:[(b.eau||['','#4fb3de'])[1],'#ffffff',(b.eau||['','','#2f8fc0'])[2]];
+  return E(x,h+10,44,15,lave?'#2b1a22':mix(b.d,'#e8d49a',.4))+E(x,h+9,38,11.5,a)+E(x,y-5,24,8,a)+P(`M${x-17},${y-5}C${x-15},${y+12} ${x-19},${h-10} ${x-21},${h+8}H${x+21}C${x+19},${h-10} ${x+15},${y+12} ${x+17},${y-5}Z`,a)+P(`M${x+7},${y-5}C${x+6},${y+12} ${x+9},${h-10} ${x+10},${h+8}H${x+21}C${x+19},${h-10} ${x+15},${y+12} ${x+17},${y-5}Z`,d,'opacity=".5"')+L(`M${x-10},${y+3}V${h-2}M${x-2},${y+9}V${h+3}M${x+6},${y+2}V${h-6}`,c,2.6,'opacity=".8"')+(lave?E(x,h+10,26,5,c,'opacity=".7"'):[-20,-9,3,14].map((u,n)=>C(x+u,h+8+n%2*3,7-n%2,'#fff','opacity=".85"')).join(''));
+}
+function riviere(b,Y,j,X0,X1,gel,lave){
   const{q,f}=ligne(j),l=x=>gel?13+5*Math.sin(x/21)+3*Math.sin(x/8):16+3*Math.sin(x/30),xs=[];for(let x=X0;x<=X1;x+=gel?9:12)xs.push(x);
   const pl=(u,v,d=0)=>'M'+pts([...xs.map(x=>[x,Y(f(x)+l(x)*u)+d]),...xs.map(x=>[x,Y(f(x)-l(x)*v)+d]).reverse()])+'Z',n=chemin(j+.04),p=chemin(j-.04),an=Math.atan2(p.a-n.a,n.x-p.x)*180/Math.PI;
-  let o=gel?P(pl(1.35,1.35),'#fff')+P(pl(1,1),'#7fb6dc')+P(pl(.45,1),'#3b78ad')+P(pl(-.25,1),'#1f4f82'):P(pl(1.4,1.35),b.n==='Rochers'?'#8b8480':mix(b.d,'#e8d49a',.45))+P(pl(1,1),'#4fb3de')+P(pl(1,-.55),'#2f8fc0','opacity=".55"');
-  if(!gel)for(let x=X0+20,k=0;x<X1-30;x+=46,k++)o+=L(`M${x},${(Y(f(x))+(k%3-1)*5+2).toFixed(1)}q7,-4 13,0t13,0`,'#fff',2,'opacity=".65"');
-  return{sol:o,pont:`<g transform="translate(${q.x.toFixed(1)} ${Y(q.a).toFixed(1)}) rotate(${an.toFixed(1)})">`+P('M-37,-13H39V21H-35Z','#1c2a30','opacity=".25"')+P('M-38,-17H38V17H-38Z','#b57a45')+[-32,-24,-16,-8,0,8,16,24,32].map(x=>L(`M${x},-16V16`,'#7c4a2a',1.6)).join('')+L('M-40,-17H40M-40,17H40','#6b3c1f',5)+[-38,0,38].map(x=>C(x,-17,4,'#8a5230')+C(x,17,4,'#8a5230')).join('')+'</g>'};
+  const g=b.gou||['#ffffff','#7fb6dc','#3b78ad','#1f4f82'],e=lave?['#2b1a22','#ff7a1f','#c93a1c']:b.eau||[b.n==='Rochers'?'#8b8480':mix(b.d,'#e8d49a',.45),'#4fb3de','#2f8fc0'],t=b.pont||['#b57a45','#7c4a2a','#6b3c1f','#8a5230'];
+  let o=gel?P(pl(1.35,1.35),g[0])+P(pl(1,1),g[1])+P(pl(.45,1),g[2])+P(pl(-.25,1),g[3]):P(pl(1.4,1.35),e[0])+P(pl(1,1),e[1])+P(pl(1,-.55),e[2],'opacity=".55"')+(lave?P(pl(.35,.2),'#ffc52e','opacity=".85"'):'');
+  if(!gel)for(let x=X0+20,k=0;x<X1-30;x+=46,k++)o+=L(`M${x},${(Y(f(x))+(k%3-1)*5+2).toFixed(1)}q7,-4 13,0t13,0`,lave?'#fff3b0':'#fff',2,'opacity=".65"');
+  return{sol:o,pont:`<g transform="translate(${q.x.toFixed(1)} ${Y(q.a).toFixed(1)}) rotate(${an.toFixed(1)})">`+P('M-37,-13H39V21H-35Z','#1c2a30','opacity=".25"')+P('M-38,-17H38V17H-38Z',t[0])+[-32,-24,-16,-8,0,8,16,24,32].map(x=>L(`M${x},-16V16`,t[1],1.6)).join('')+L('M-40,-17H40M-40,17H40',t[2],5)+[-38,0,38].map(x=>C(x,-17,4,t[3])+C(x,17,4,t[3])).join('')+'</g>'};
 }
 /* nuage vu d'en haut, avec son ombre sur le sol */
-const brume=(x,y,s,o=1,omb=1)=>(omb?G(x+26,y+64,s,`<g opacity=".13">${S.nuage('#1c2a40','#1c2a40')}</g>`):'')+G(x,y,s,`<g opacity="${o}">${S.nuage('#fff','#dbe7f7')}</g>`);
-function mer(y0,y1,h,X0,X1,g){let o='';for(let y=y0;y<y1;y+=g)for(let x=X0+h()*80;x<X1;x+=95+h()*70)o+=G(x.toFixed(0),(y+h()*g*.7).toFixed(0),(1.1+h()*.9).toFixed(2),S.nuage('#fff',['#cfe0f5','#dbe8f8','#c6d9f0'][Math.floor(h()*3)]));return o}
+const brume=(x,y,s,o=1,omb=1,n=['#ffffff','#dbe7f7'])=>(omb?G(x+26,y+64,s,`<g opacity=".13">${S.nuage('#1c2a40','#1c2a40')}</g>`):'')+G(x,y,s,`<g opacity="${o}">${S.nuage(n[0],n[1])}</g>`);
+function mer(y0,y1,h,X0,X1,g,n){let o='';for(let y=y0;y<y1;y+=g)for(let x=X0+h()*80;x<X1;x+=95+h()*70)o+=G(x.toFixed(0),(y+h()*g*.7).toFixed(0),(1.1+h()*.9).toFixed(2),S.nuage(n[0],n[1+Math.floor(h()*3)]));return o}
 function sol(Y,A,B_,dx,dy){const g=[],d=[];for(let a=A;a<=B_;a+=10){const w=demi(a);if(w>0||a>SOM){const n=a>SOM?0:7*Math.sin(a/19)+5*Math.sin(a/7.3),v=Math.min(w,1400);g.push([200-v-dx-n,Y(a)+dy]);d.push([200+v+dx+n*.8,Y(a)+dy])}}return'M'+pts([...g,...d.reverse()])+'Z'}
 
+/* les montagnes, l'une après l'autre ; celles d'après sont dans montagnes.js.
+   som : ciel (haut, horizon), sol (astre, halo), mer, nu (nuage et ses ombres), are (flancs), pic (sommets au loin), v (nuages sur la montagne), ombre (silhouette de la montagne suivante) */
+const M=[{nom:'La montagne enneigée',court:'Neige',B,Z:ZONES,meteo:['neige',j=>(j-78)/30],som:{ciel:['#3f8fd8','#d5ecfb'],sol:['#ffe27a','#fff3b8'],mer:'#b5d2ef',nu:['#ffffff','#cfe0f5','#dbe8f8','#c6d9f0'],are:['#5f7ea6','#84a1c4','#b4cbe2'],pic:()=>S.piton('#9db9d8','#7c9cc4','#fff'),v:['#ffffff','#dbe7f7'],ombre:'#8fb4dc'}}];
+/* la voile du parapente, posée au sol en attendant l'envol */
+const voileSol=()=>'<g class="voile-sol">'+P('M-46,8C-50,-14 -22,-26 0,-26C22,-26 50,-14 46,8C32,-4 -32,-4 -46,8Z','#cf3519')+P('M-29,-1C-32,-14 -24,-21 -17,-24C-12,-14 -13,-6 -15,-2.5ZM29,-1C32,-14 24,-21 17,-24C12,-14 13,-6 15,-2.5Z','#ffc52e')+P('M-6,-3C-8,-14 -5,-22 -3,-26H3C5,-22 8,-14 6,-3Z','#fff')+L('M-44,7L-5,24M-15,-2L-3,24M15,-2L3,24M44,7L5,24','#2a1230',1.1,'opacity=".55"')+'</g>';
+
 /* une zone : altitudes de i*ZH à (i+1)*ZH ; la dernière, plus courte, est le sommet */
-function zone(i,vaste){
-  const som=i===12,H=som?HS:ZH,b0=i*ZH,Y=a=>b0+H-a,b=B[Math.min(3,Math.floor(i/3))],r=som?3:i%3,av=i&&!r&&!som?B[i/3-1]:null,h=hasard(i*7919+11),X0=vaste?-620:-12,X1=vaste?1020:412,z=ZONES[i]||{f:[],o:[]};let o='',def='';
-  const gr=(id,a,c)=>`<linearGradient id="${id}${i}" gradientUnits="userSpaceOnUse" x1="0" y1="${H}" x2="0" y2="0"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${c}"/></linearGradient>`;
-  const fond=som?b.s[3]:`url(#so${i})`;if(!som)def+=gr('so',b.s[r],b.s[r+1]);
+function zone(i,vaste,m=0){
+  const mo=M[m],B=mo.B,sm=mo.som,ID=`${m}_${i}`;
+  const som=i===12,H=som?HS:ZH,b0=i*ZH,Y=a=>b0+H-a,b=B[Math.min(3,Math.floor(i/3))],r=som?3:i%3,av=i&&!r&&!som?B[i/3-1]:null,h=hasard(i*7919+11+m*104729),X0=vaste?-620:-12,X1=vaste?1020:412,z=mo.Z[i]||{f:[],o:[]};let o='',def='';
+  const gr=(id,a,c)=>`<linearGradient id="${id}${ID}" gradientUnits="userSpaceOnUse" x1="0" y1="${H}" x2="0" y2="0"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${c}"/></linearGradient>`;
+  const fond=som?b.s[3]:`url(#so${ID})`;if(!som)def+=gr('so',b.s[r],b.s[r+1]);
   const plan=d=>P(d,fond);
   if(i<11)o+=plan(`M-1000,-1H1400V${H+1}H-1000Z`);
   else{ /* autour de l'arête : la mer de nuages, vue d'en haut */
-    const hz=som?330:0;def+=gr('ci','#b5d2ef','#b5d2ef');
-    o+=P(`M-1000,-1H1400V${H+1}H-1000Z`,'#b5d2ef');
-    if(som){def+=`<linearGradient id="az" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f8fd8"/><stop offset="1" stop-color="#d5ecfb"/></linearGradient>`;o+=P(`M-1000,-1H1400V${hz+20}H-1000Z`,'url(#az)')+C(318,150,30,'#fff3b8','opacity=".5"')+C(318,150,21,'#ffe27a');
-      for(const[x,y,s]of[[-520,352,1.5],[-330,345,1.9],[-150,350,1.4],[20,348,1.15],[96,352,.8],[300,352,1],[372,346,1.35],[560,350,1.7],[760,346,1.5],[930,352,1.9]])o+=G(x,y,s,S.piton('#9db9d8','#7c9cc4','#fff'))}
-    o+=mer(som?hz+12:-60,som?H+60:620,h,-640,1040,som?34:46);
-    o+=P(sol(Y,b0-80,SOM+80,30,64),'#5f7ea6')+P(sol(Y,b0-80,SOM+80,17,34),'#84a1c4')+P(sol(Y,b0-80,SOM+80,7,14),'#b4cbe2')+plan(sol(Y,b0-80,SOM+80,0,0));
+    const hz=som?330:0;
+    o+=P(`M-1000,-1H1400V${H+1}H-1000Z`,sm.mer);
+    if(som){def+=`<linearGradient id="az${m}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sm.ciel[0]}"/><stop offset="1" stop-color="${sm.ciel[1]}"/></linearGradient>`;o+=P(`M-1000,-1H1400V${hz+20}H-1000Z`,`url(#az${m})`)+C(332,150,30,sm.sol[1],'opacity=".5"')+C(332,150,21,sm.sol[0]);
+      for(const[x,y,s]of[[-520,352,1.5],[-330,345,1.9],[-150,350,1.4],[20,350,1],[372,348,1.1],[560,350,1.7],[760,346,1.5],[930,352,1.9]])o+=G(x,y,s,sm.pic());
+      o+=P('M60,360C96,330 112,300 138,272C150,258 158,262 168,246C182,222 190,204 204,202C218,204 226,226 240,244C250,258 262,256 272,272C296,302 318,332 352,360Z',sm.ombre,'class="suite"')}
+    o+=mer(som?hz+12:-60,som?H+60:620,h,-640,1040,som?34:46,sm.nu);
+    if(som)o+=G(206,268,1,`<g class="suite">${C(0,3,21,'#2a1230','opacity=".22"')+C(0,0,21,'#ffc52e','stroke="#2a1230" stroke-width="3"')}<text y="9.5" font-family="Lilita One,Impact,sans-serif" font-size="27" text-anchor="middle" fill="#2a1230">?</text></g>`);
+    o+=P(sol(Y,b0-80,SOM+80,30,64),sm.are[0])+P(sol(Y,b0-80,SOM+80,17,34),sm.are[1])+P(sol(Y,b0-80,SOM+80,7,14),sm.are[2])+plan(sol(Y,b0-80,SOM+80,0,0));
   }
   const dedans=(x,a,m)=>Math.abs(x-200)<demi(a)-m;
   /* relief : taches, puis frontière entre deux décors */
   if(!som)for(let n=0;n<(vaste?46:15);n++){const rx=36+h()*62,ry=18+h()*26,x=X0+h()*(X1-X0),y=70+h()*(H-140);if(dedans(x,b0+H-y,rx+20))o+=tache(x,y,rx,ry,h,n%2?b.c:b.d,`opacity="${n%2?.42:.3}"`)}
-  const obst=[],feat=z.f.map(([t,j,hm])=>{const l=ligne(j);for(let x=X0;x<=X1;x+=14){const a=l.f(x);if(t==='fal'){for(let q=-6;q<hm*1.25;q+=11)obst.push([x,Y(a-q),4])}else obst.push([x,Y(a),20])}return[t,j,hm]});
+  const obst=[],feat=z.f.map(([t,j,hm,dx])=>{const l=ligne(j);for(let x=X0;x<=X1;x+=14){const a=l.f(x);if(t==='fal'){for(let q=-6;q<hm*1.25;q+=11)obst.push([x,Y(a-q),4])}else obst.push([x,Y(a),20])}if(dx)for(const u of[-34,0,34])obst.push([l.q.x+dx+u,Y(l.f(l.q.x+dx)-hm)+8,16]);return[t,j,hm,dx]});
   if(av){const{f}=ligne(i*10+.58),u=[];for(let x=-1000;x<=1400;x+=8)u.push([x,Y(f(x))]);o+=P('M'+pts(u)+`L1400,${H+1}L-1000,${H+1}Z`,av.s[3]);for(let n=0;n<(vaste?9:3);n++)o+=tache(X0+h()*(X1-X0),H-42,40+h()*24,12+h()*6,h,n%2?av.c:av.d,'opacity=".4"')}
-  let ponts='';for(const[t,j,hm]of feat){if(t==='fal')o+=falaise(b,Y,j,hm,h,X0-20,X1+20);else{const v=riviere(b,Y,j,X0-24,X1+24,t==='cre');o+=t==='cre'&&i===11?'':v.sol;if(t==='cre'&&i===11)o+=v.sol;ponts+=v.pont}}
+  let ponts='';for(const[t,j,hm,dx]of feat){if(t==='fal')o+=falaise(b,Y,j,hm,h,X0-20,X1+20)+(dx?chute(b,Y,j,hm,dx,b.lave):'');else{const v=riviere(b,Y,j,X0-24,X1+24,t==='cre',t==='lav');o+=v.sol;ponts+=v.pont}}
   /* le chemin */
   const j0=som?FIN-.5:i?i*10-.5:0,j1=som?FIN:Math.min(FIN,i*10+10.2),N=Math.round((j1-j0)*30);let c='';
   for(let n=0;n<=N;n++){const q=chemin(j0+(j1-j0)*n/N);c+=`${c?'L':'M'}${q.x.toFixed(1)},${Y(q.a).toFixed(1)}`}
@@ -143,14 +158,14 @@ function zone(i,vaste){
   const tentes=jour.filter(j=>j&&j%10===0&&j<FIN).map(j=>{const q=chemin(j),e=d=>{let m=999;for(let u=-.4;u<.8;u+=.1){const p=chemin(j+u);if(p.a-q.a>-20&&p.a-q.a<70)m=Math.min(m,Math.abs(p.x-q.x-d))}return m};return{x:q.x+(e(-50)>e(50)?-50:50),y:Y(q.a)+(e(-50)>30||e(50)>30?-8:4)}});
   for(const p of pose)o+=(PLAT.test(p.n)?'':E((p.x+p.R*.3).toFixed(1),p.y.toFixed(1),(p.R*.95).toFixed(1),(p.R*.3).toFixed(1),'#16262c','opacity=".2"'))+G(p.x.toFixed(1),p.y.toFixed(1),p.s.toFixed(2),sp(p.n));
   for(const t of tentes)o+=G(t.x,t.y,.95,E(4,1,32,7,'#16262c','opacity=".22"')+S.tente());
-  if(som)o+=G(chemin(FIN).x+40,Y(SOM+30),1.25,E(4,0,9,3,'#16262c','opacity=".25"')+S.drapeau())+G(chemin(FIN).x-42,Y(SOM+18),.8,E(4,0,16,4,'#16262c','opacity=".2"')+S.cairn());
+  if(som)o+=(sm.decor?sm.decor(Y,SOM):'')+G(chemin(FIN).x-2,Y(SOM+47),.92,voileSol())+G(chemin(FIN).x+50,Y(SOM+14),1.25,E(4,0,9,3,'#16262c','opacity=".25"')+S.drapeau());
   /* les étapes */
-  for(const j of jour){const q=chemin(j),y=Y(q.a),k=j%10===0,t=j===FIN?'Sommet':j?(k?'Camp ':'Jour ')+j:'Départ',l=k?(j>=100?82:74):j>=100?62:54;
+  for(const j of jour){const q=chemin(j),y=Y(q.a),k=j%10===0,t=j===FIN?'Sommet':j?(k?'Camp ':'Jour ')+(j+m*FIN):m?'Atterrissage':'Départ',l=k?(!j&&m?98:j+m*FIN>=100?82:74):j+m*FIN>=100?62:54;
     o+=`<g class="et" data-j="${j}"><circle cx="${q.x}" cy="${y+3}" r="${k?16:13}" fill="#16262c" opacity=".25"/><circle class="o" cx="${q.x}" cy="${y}" r="${k?15:12}" fill="#fff" stroke="#2a1230" stroke-width="3"/><path d="M${q.x-5},${y}l4,4l7,-8" fill="none" stroke="#2a1230" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g><g font-family="Lilita One,Impact,sans-serif"><rect x="${q.x-l/2}" y="${y+18}" width="${l}" height="19" rx="9.5" fill="${k?'#ffc52e':'#2a1230'}" fill-opacity="${k?1:.86}"/><text x="${q.x}" y="${y+32}" font-size="13" text-anchor="middle" fill="${k?'#2a1230':'#fff'}">${t}</text></g>`}
   /* au-dessus : nuages et aigles */
-  for(let n=0;n<(z.v||0);n++){const d=(n+i)%2,y=H*(.24+.46*n)+h()*90;o+=brume(d?382:18,y,.95,.93)+(vaste?brume(d?-260:660,y+200,1.5,.93)+brume(d?840:-460,y-60,1.3,.93):'')}
-  if(i>5&&i<9){const y=H*.52+h()*120,x=i%2?70:330;o+=G(x+24,y+52,.8,`<g opacity=".16">${P('M0,0C-8,-12 -22,-15 -34,-8C-26,-9 -22,-6 -20,-3C-14,-5 -8,-1 -4,5L0,12L4,5C8,-1 14,-5 20,-3C22,-6 26,-9 34,-8C22,-15 8,-12 0,0Z','#16262c')}</g>`)+G(x,y,.9,S.aigle())}
-  if(i===11)o+=brume(-6,H*.1,1.2,.95,0)+brume(404,H*.2,1.3,.95,0)+brume(392,H*.04,1,.95,0);
+  for(let n=0;n<(z.v||0);n++){const d=(n+i)%2,y=H*(.24+.46*n)+h()*90;o+=brume(d?382:18,y,.95,.93,1,sm.v)+(vaste?brume(d?-260:660,y+200,1.5,.93,1,sm.v)+brume(d?840:-460,y-60,1.3,.93,1,sm.v):'')}
+  if(z.a||!m&&i>5&&i<9){const y=H*.52+h()*120,x=i%2?70:330;o+=G(x+24,y+52,.8,`<g opacity=".16">${P('M0,0C-8,-12 -22,-15 -34,-8C-26,-9 -22,-6 -20,-3C-14,-5 -8,-1 -4,5L0,12L4,5C8,-1 14,-5 20,-3C22,-6 26,-9 34,-8C22,-15 8,-12 0,0Z','#16262c')}</g>`)+G(x,y,.9,S.aigle())}
+  if(i===11)o+=brume(-6,H*.1,1.2,.95,0,sm.v)+brume(404,H*.2,1.3,.95,0,sm.v)+brume(392,H*.04,1,.95,0,sm.v);
   return`<svg viewBox="0 0 400 ${H}" aria-hidden="true"><defs>${def}</defs>${o}</svg>`;
 }
 const marcheur=`<svg id="hiker" viewBox="-50 -75 100 90" aria-hidden="true"><g><g class="b">
@@ -161,5 +176,5 @@ const marcheur=`<svg id="hiker" viewBox="-50 -75 100 90" aria-hidden="true"><g><
       <path d="M3,-26L12,-20" stroke="#f0482d" stroke-width="4.4" stroke-linecap="round"/><path d="M13,-28L16,0" stroke="#ffe9c9" stroke-width="2" stroke-linecap="round"/>
       <circle cx="1.5" cy="-38" r="6.6" fill="#f4bf95"/><path d="M-5.6,-39C-6,-48 8,-48 8.4,-39Z" fill="#ffc52e"/><circle cx="1.4" cy="-47" r="2.4" fill="#fff"/><circle cx="5" cy="-37" r="1" fill="#2a1230"/>
     </g></g></svg>`;
-return{zone,chemin,long,PAS,ZH,HT,FIN,NZ:13,haut:i=>i===12?HS:ZH,marcheur,nom:j=>B[Math.min(3,Math.floor(j/30))].n,dessin:sp};
+return{zone,chemin,long,PAS,ZH,HT,FIN,NZ:13,haut:i=>i===12?HS:ZH,marcheur,nom:(j,m=0)=>M[m].B[Math.min(3,Math.floor(j/30))].n,dessin:sp,M,outils:{P,C,L,G,E,S,V,TAILLE,mix}};
 })();
