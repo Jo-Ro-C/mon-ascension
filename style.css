@@ -1,6 +1,6 @@
 @font-face{font-family:"Lilita One";src:url(fonts/lilita-one.woff2) format("woff2");font-display:swap}
 @font-face{font-family:Figtree;src:url(fonts/figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
-:root{--version:"3.2";color-scheme:light dark;--bg:light-dark(#ffffff,#1c0d22);--soft:light-dark(#fff1e6,#2c1735);--line:light-dark(#ecd9d4,#4a2d54);--ink:light-dark(#2a1230,#fdf0ee);--mute:light-dark(#6d5170,#c9aecb);--hot:light-dark(#cf3519,#ff8466);--btn:#cf3519;--sun:#ffc52e;--dark:#2a1230;--disp:"Lilita One","Arial Rounded MT Bold",Impact,sans-serif}
+:root{--version:"3.3";color-scheme:light dark;--bg:light-dark(#ffffff,#1c0d22);--soft:light-dark(#fff1e6,#2c1735);--line:light-dark(#ecd9d4,#4a2d54);--ink:light-dark(#2a1230,#fdf0ee);--mute:light-dark(#6d5170,#c9aecb);--hot:light-dark(#cf3519,#ff8466);--btn:#cf3519;--sun:#ffc52e;--dark:#2a1230;--disp:"Lilita One","Arial Rounded MT Bold",Impact,sans-serif}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
@@ -129,3 +129,10 @@ nav button{position:relative;padding:0 4px;font-size:15px}#sN{position:absolute;
 @media(max-width:460px){.tabs{gap:2px}.tabs button{padding:5px 3px;font-size:13.5px}#tabs button{font-size:13px}.tabs small{font-size:13px}}
 #start #preX li b{display:inline}#preX{gap:10px}#fB{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:460px){#fB{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .set>.alt,.set>.go{flex:none;min-height:48px;padding:0 18px}
+
+/* la garde-robe */
+#look{margin-top:16px}#lkV{position:relative;height:210px;border-radius:22px;background:linear-gradient(#bfe6f5 82%,#8fca63 0)}#lkP,#lkP svg{display:block;width:100%;height:100%}#lkP{padding-bottom:12px}#lkH{position:absolute;right:10px;top:10px;padding:0 14px;border-radius:12px;background:#fff;color:var(--dark);font-weight:800}
+#lkO{margin-top:12px}#lkO button{min-height:44px}#lkL h3{font:700 16px/1.2 Figtree,system-ui,sans-serif;margin:16px 0 8px}
+.mod{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.mod button{padding:6px 4px 9px;border-radius:14px;background:var(--soft);font-weight:700;font-size:15px;line-height:1.15}.mod svg{display:block;width:100%;height:62px;margin-bottom:4px;border-radius:10px;background:#d5edf7}.mod.deux{grid-template-columns:repeat(2,minmax(0,1fr))}.mod [aria-pressed=true]{background:var(--sun);color:var(--dark)}
+.cou{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}.cou button{height:46px;border-radius:14px;background:var(--c);border:1px solid light-dark(#2a123033,#ffffff40)}.cou [aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}
+#dLk .row{position:sticky;bottom:-22px;margin:18px -20px -22px;padding:12px 20px 18px;background:var(--bg);border-top:1px solid var(--line)}#lkT{outline:0}

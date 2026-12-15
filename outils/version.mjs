@@ -9,6 +9,7 @@ const regles = {
   'route.js': [[`vRoute='${N}'`, `vRoute='${v}'`]],
   'montagnes.js': [[`vMontagnes='${N}'`, `vMontagnes='${v}'`]],
   'meteo.js': [[`vMeteo='${N}'`, `vMeteo='${v}'`]],
+  'grimpeur.js': [[`vGrimpeur='${N}'`, `vGrimpeur='${v}'`]],
   'vol.js': [[`vVol='${N}'`, `vVol='${v}'`]],
   'app.js': [[`vApp='${N}'`, `vApp='${v}'`]],
   'sw.js': [[`'ascension-${N}'`, `'ascension-${v}'`]],

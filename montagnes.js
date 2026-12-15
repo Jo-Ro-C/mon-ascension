@@ -1,5 +1,5 @@
 /* Les montagnes 2, 3 et 4 : jungle, désert, volcan. Même format que la première, dans route.js. */
-window.vMontagnes='3.2';
+window.vMontagnes='3.3';
 {
 const{P,C,L,G,E,S,V,TAILLE,mix}=Route.outils,T=(o)=>Object.assign(TAILLE,o);
 Object.assign(S,{

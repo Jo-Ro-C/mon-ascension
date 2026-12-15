@@ -12,6 +12,7 @@ C'est un site statique. Par défaut, chaque partie reste sur l'appareil du joueu
 | `route.js` | Le dessin de la route : décors, chemin, étapes, grimpeur |
 | `montagnes.js` | Les montagnes 2 à 4 : jungle, désert, volcan |
 | `meteo.js` | Neige, pluie, sable et braises |
+| `grimpeur.js` | Le grimpeur et sa garde-robe (`LISTES`) ; la tenue choisie est dans `cfg.look` |
 | `vol.js` | L'envol en parapente vers la montagne suivante |
 | `style.css` | Couleurs, polices et mise en page |
 | `app.js` | Les règles du jeu, l'affichage et la sauvegarde |
@@ -35,7 +36,7 @@ C'est un site statique. Par défaut, chaque partie reste sur l'appareil du joueu
 - `B` dans `route.js` : les quatre décors, trente jours chacun. `ZONES` : ce qu'on pose dans chaque tranche de dix jours.
 - `lieu()` dans `app.js` dit sur quelle montagne dessiner un jour. Le passage au jour suivant un sommet lance `senvoler()`.
 - Après le jour 480, les jours continuent de compter mais le grimpeur reste au dernier sommet.
-- `config()` dans `app.js` : la première configuration, en trois étapes (accueil, objectifs, rythme), sans la route.
+- `config()` dans `app.js` : la première configuration, en quatre étapes (accueil, grimpeur, objectifs, rythme), sans la route.
 - `LIM` : les limites des réglages.
 
 Les réglages de départ (2 jokers par mois) sont dans `$('begin').onclick`, le minimum de 2 objectifs est dans `draft`.

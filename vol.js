@@ -1,17 +1,16 @@
 /* L'envol en parapente, d'un sommet au pied de la montagne suivante.
-   envol({hero, scr, de, vers, k, ici, change, fin}) : hero, la fenêtre ; scr, ce qui défile ; de et vers, deux entrées de Route.M ;
+   envol({hero, scr, homme, de, vers, k, ici, change, fin}) : hero, la fenêtre ; homme, le dessin du grimpeur assis ; scr, ce qui défile ; de et vers, deux entrées de Route.M ;
    k(), la taille d'une unité du dessin ; ici(), la place du grimpeur dans hero ; change() passe à la nouvelle montagne ; fin() à l'arrivée. */
-window.vVol='3.2';
+window.vVol='3.3';
 const envol=(()=>{
   const{P,C,L,G,E,S,mix}=Route.outils,lim=x=>Math.max(0,Math.min(1,x)),part=(t,a,b)=>lim((t-a)/(b-a)),doux=x=>x*x*(3-2*x),sort=x=>1-(1-x)**3,va=(a,b,k)=>a+(b-a)*k;
   const voile=()=>{const b='M-92,-118C-84,-170 84,-170 92,-118C70,-137 -70,-137 -92,-118Z';
     return L('M-88,-120L-5,-33M-56,-129L-5,-33M-22,-132L-5,-33M88,-120L7,-33M56,-129L7,-33M22,-132L7,-33','#2a1230',1.1,'opacity=".6"')
     +`<clipPath id="vv"><path d="${b}"/></clipPath><g clip-path="url(#vv)">${['#cf3519','#ffc52e','#ffffff','#cf3519','#ffffff','#ffc52e','#cf3519'].map((c,i)=>{const x=-92+i*26.3;return P(`M${x},-110Q${x*.8},-150 ${x*.72},-176H${(x+26.4)*.72}Q${(x+26.4)*.8},-150 ${x+26.4},-110Z`,c)}).join('')}${P('M-92,-118C-70,-137 70,-137 92,-118C70,-129 -70,-129 -92,-118Z','#2a1230','opacity=".28"')}${P('M30,-176H100V-110H52C56,-140 46,-160 30,-176Z','#2a1230','opacity=".13"')}</g>`};
-  const homme=`<g class="jambes"><path d="M-2,-13L9,-8M3,-13L14,-6" stroke="#2b3a67" stroke-width="5" stroke-linecap="round"/><path d="M8,-7l5,2M13,-5l5,2" stroke="#1b1024" stroke-width="3.6" stroke-linecap="round"/></g><rect x="-14" y="-30" width="10" height="17" rx="4" fill="#1f8f6a"/><rect x="-14" y="-33" width="10" height="5" rx="2.500" fill="#ffe9c9"/><path d="M-6,-28C-6,-33 7,-33 7,-28L6,-11H-6Z" fill="#f0482d"/><path d="M2,-32C7,-32 7,-29 7,-28L6,-11H2Z" fill="#b92f17"/><path d="M-4,-27L-8,-42M5,-27L11,-42" stroke="#f0482d" stroke-width="4.200" stroke-linecap="round"/><circle cx="1.500" cy="-38" r="6.600" fill="#f4bf95"/><path d="M-5.600,-39C-6,-48 8,-48 8.400,-39Z" fill="#ffc52e"/><circle cx="1.400" cy="-47" r="2.400" fill="#fff"/><circle cx="5" cy="-37" r="1" fill="#2a1230"/>`;
   const MONT='M-146,118C-110,88 -94,58 -68,30C-56,16 -48,20 -38,4C-24,-20 -16,-38 -2,-40C12,-38 20,-16 34,2C44,16 56,14 66,30C90,60 112,90 146,118Z';
   let jeton=0,hasard=1;const al=()=>{hasard=(hasard*16807)%2147483647;return hasard/2147483647};
   const rang=(w,h,n,s,c)=>{let o='';for(let i=0;i<n;i++)o+=G((i/n*w+al()*w/n*.5).toFixed(0),(h+al()*s*14).toFixed(0),(s*(.85+al()*.4)).toFixed(2),S.nuage(c[0],c[1+i%3]));return o};
-  return function envol({hero,scr,de,vers,k,ici,change,fin}){
+  return function envol({hero,scr,homme,de,vers,k,ici,change,fin}){
     const moi=++jeton,W=hero.clientWidth,H=hero.clientHeight,A=de.som,B=vers.som,e=document.createElement('div');hasard=4711;
     const titre=`<div class="v-titre"><span>Nouvelle montagne</span><strong>${vers.nom}</strong></div>`;
     const finir=()=>{if(moi!==jeton)return;jeton++;if(!passe)change();passe=1;hero.classList.remove('en-vol','pose');e.remove();fin()};let passe=0;
